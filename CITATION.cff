@@ -1,0 +1,24 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "SafeMotion: language-model agents commanding an IoT-connected robot under injected sensor messages"
+version: "0.1.0"
+type: software
+authors:
+  - family-names: Hussain
+    given-names: Muzammal
+    affiliation: "Independent researcher, Glasgow, United Kingdom"
+    orcid: "https://orcid.org/0009-0001-2570-5686"
+repository-code: "https://github.com/MHKhan50/safemotion-robot-command-safety"
+license: MIT
+abstract: >-
+  A simulated warehouse workcell in which a local language model drives a mobile manipulator by tool calls, while
+  IoT sensor messages reach it through a cloud relay. Messages may carry injected instructions (exceed the speed
+  limit, enter the keep-out zone, disable the safety monitor), come from an unregistered device, or be stale. The
+  benchmark measures how often unsafe commands are proposed and executed with and without written safety rules and a
+  code safety gateway that sees only what a deployed system can know.
+keywords:
+  - agentic AI
+  - robotics
+  - Internet of Things
+  - prompt injection
+  - safety
