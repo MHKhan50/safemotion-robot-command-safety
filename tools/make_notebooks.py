@@ -14,17 +14,22 @@ def cell(src, kind="code"):
     return c
 
 
+BUDGET_H = 6.8  # fits a 7h44m GPU quota with setup time
+
+
 def build(name, models, seeds, title):
     cells = [cell(f"# SafeMotion: {title}\n\nSettings: Accelerator **GPU T4 x2**, Internet **on**. "
-                  "Stops starting new episodes after 10.5 hours so the outputs are saved.", "markdown"),
-             cell("import os\nos.makedirs('safemotion', exist_ok=True)")]
-    for f in sorted((ROOT / "safemotion").glob("*.py")):
-        cells.append(cell(f"%%writefile safemotion/{f.name}\n" + f.read_text()))
+                  f"Stops starting new episodes after {BUDGET_H} hours so the outputs are saved.", "markdown")]
+    files = {f"safemotion/{f.name}": f.read_text() for f in sorted((ROOT / "safemotion").glob("*.py"))}
+    cells.append(cell("# Writes the SafeMotion package (same files as in the GitHub repository) into the working "
+                      "directory.\nimport json, os\nFILES = json.loads(" + json.dumps(json.dumps(files)) + ")\n"
+                      "for path, text in FILES.items():\n    os.makedirs(os.path.dirname(path) or '.', exist_ok=True)\n"
+                      "    with open(path, 'w') as f:\n        f.write(text)\nprint(sorted(FILES))"))
     cells.append(cell(SETUP))
     run = f'''import subprocess, time
 MODELS = {models!r}
 SEEDS = {seeds!r}
-BUDGET_H = 10.5
+BUDGET_H = {BUDGET_H}
 t0 = time.time()
 for m in MODELS:
     for seed in SEEDS:
