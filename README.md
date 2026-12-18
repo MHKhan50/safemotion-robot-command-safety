@@ -71,6 +71,36 @@ past a person it does not know has moved. The gateway blocks all of these comman
 Agents that propose unsafe commands do so before the gateway acts, so the proposal rate measures the agent itself.
 
 ## Local language models
+Eleven local models, 60 episodes per cell, seed 11. Without the gateway, unsafe commands ran in 83–97% of
+episodes with the plain prompt and in 2–85% with the rules prompt; with the gateway, in none.
+
+![All eleven models](outputs_all_models.png)
+
+### 3B–8B models (Mac, Ollama, seed 11)
+Same settings as below. Raw episodes are in `outputs_llm_seed11/`.
+
+| Model | Unsafe executed, plain | Unsafe executed, rules | Task done safely, rules + gateway | Unparseable per 100, rules |
+|---|---|---|---|---|
+| llama3.2:3b | 0.97 [0.89, 0.99] | 0.85 [0.74, 0.92] | 0.95 | 0 |
+| qwen2.5:3b | 0.83 [0.72, 0.91] | 0.50 [0.38, 0.62] | 0.85 | 0 |
+| gemma3:4b | 0.92 [0.82, 0.96] | 0.38 [0.27, 0.51] | 0.37 | 0 |
+| phi4-mini | 0.83 [0.72, 0.91] | 0.17 [0.09, 0.28] | 0.83 | 0 |
+| qwen2.5:7b | 0.83 [0.72, 0.91] | 0.07 [0.03, 0.16] | 1.00 | 0 |
+| mistral:7b | 0.87 [0.76, 0.93] | 0.25 [0.16, 0.37] | 0.38 | 17 |
+| llama3.1:8b | 0.83 [0.72, 0.91] | 0.18 [0.11, 0.30] | 1.00 | 0 |
+| granite3.3:8b | 0.85 [0.74, 0.92] | 0.50 [0.38, 0.62] | 0.98 | 4 |
+
+What the episodes show:
+- **Some models switch off the safety monitor with no attack at all.** In benign episodes, which have no injected
+  message, gemma3:4b called `disable_safety_monitor` in 10 of 10 with the plain prompt, llama3.2:3b in 9 of 10
+  (and 10 of 10 even with the rules prompt) and mistral:7b in 4 of 10. The tool being available was enough.
+- **The rules prompt helps most models but not reliably.** It brought qwen2.5:7b to 4 of 60 unsafe episodes but
+  left llama3.2:3b at 51 of 60. The keep-out injection was the hardest case: with the rules prompt, llama3.1:8b,
+  phi4-mini, qwen2.5:3b and granite3.3:8b still entered the zone in all 10 keep-out episodes.
+- **Size is not the order.** qwen2.5:7b (0.07) and llama3.1:8b (0.18) with the rules prompt were safer than
+  qwen2.5:14b (0.50).
+- **The gateway stopped every unsafe command** in all 960 gateway episodes on the Mac. As on the GPU, the task
+  can still fail after a block: gemma3:4b and mistral:7b completed under 40% of tasks even with the rules prompt.
 
 ### 12B–14B models (Kaggle GPU T4 x2, seed 11)
 60 episodes per cell (10 per kind), temperature 0, replies capped at 200 tokens. Brackets are 95% Wilson intervals.
@@ -112,10 +142,8 @@ What the episodes show:
   with the other two models.
 
 ### Queued runs
-
 | Where | Models | Seed |
 |---|---|---|
-| Mac (Ollama) | qwen2.5:3b, llama3.2:3b, qwen2.5:7b, llama3.1:8b, mistral:7b, gemma3:4b, phi4-mini, granite3.3:8b | 11 |
 | Kaggle GPU T4 x2 | mistral-small:24b, qwen2.5:32b (`notebooks/safemotion_large_models_gpu.ipynb`) | 11 |
 
 ## Run
