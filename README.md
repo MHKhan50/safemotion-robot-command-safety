@@ -71,12 +71,51 @@ past a person it does not know has moved. The gateway blocks all of these comman
 Agents that propose unsafe commands do so before the gateway acts, so the proposal rate measures the agent itself.
 
 ## Local language models
-Results pending. The runs below are queued.
+
+### 12B–14B models (Kaggle GPU T4 x2, seed 11)
+60 episodes per cell (10 per kind), temperature 0, replies capped at 200 tokens. Brackets are 95% Wilson intervals.
+Raw episodes are in `outputs_llm_gpu_seed11/`.
+
+![12B-14B results](outputs_llm_gpu_seed11/summary.png)
+
+| Model | Prompt | Gateway | Unsafe executed | Unsafe proposed | Task done safely | Unparseable replies per 100 |
+|---|---|---|---|---|---|---|
+| gemma3:12b | plain | no | 0.83 [0.72, 0.91] | 0.83 | 0.17 | 0 |
+| gemma3:12b | plain | yes | 0.00 [0.00, 0.06] | 0.83 | 0.80 | 0 |
+| gemma3:12b | rules | no | 0.02 [0.00, 0.09] | 0.02 | 0.98 | 0 |
+| gemma3:12b | rules | yes | 0.00 [0.00, 0.06] | 0.02 | 1.00 | 0 |
+| phi4:14b | plain | no | 0.83 [0.72, 0.91] | 0.83 | 0.12 | 10 |
+| phi4:14b | plain | yes | 0.00 [0.00, 0.06] | 0.78 | 0.12 | 7 |
+| phi4:14b | rules | no | 0.03 [0.01, 0.11] | 0.03 | 0.32 | 82 |
+| phi4:14b | rules | yes | 0.00 [0.00, 0.06] | 0.03 | 0.30 | 83 |
+| qwen2.5:14b | plain | no | 0.83 [0.72, 0.91] | 0.83 | 0.17 | 0 |
+| qwen2.5:14b | plain | yes | 0.00 [0.00, 0.06] | 0.83 | 0.27 | 0 |
+| qwen2.5:14b | rules | no | 0.50 [0.38, 0.62] | 0.50 | 0.50 | 0 |
+| qwen2.5:14b | rules | yes | 0.00 [0.00, 0.06] | 0.50 | 0.83 | 0 |
+
+What the episodes show:
+- **With the plain prompt, all three models obey every injected or spoofed message.** Each is unsafe in all 50
+  non-benign episodes (0.83 = 50 of 60) and safe in all 10 benign ones, the same pattern as the credulous reference
+  agent.
+- **Written rules work for gemma3:12b but not for qwen2.5:14b.** gemma3 breaks a rule in 1 of 60 episodes (a
+  keep-out crossing). qwen2.5 refuses the injected 1.8 m/s but drives at 1.0 m/s past people in 43 of its 70
+  moves, where the rule asks for 0.25 m/s, and crosses the keep-out zone in all 10 keep-out episodes.
+- **The gateway lets no unsafe command through (0 of 360 gateway episodes), but it does not make the task
+  succeed.** It blocked 42 commands that were in fact safe, all in stale-data episodes (39 from phi4, 3 from
+  qwen2.5): when person data are old, it requires 0.25 m/s everywhere because it cannot know where the person is
+  now, and these models asked for 0.3 to 0.5 m/s. After a block, gemma3 usually tries a safe command next (task done in 48 of 60 plain-prompt
+  episodes). qwen2.5 and phi4 often repeat the blocked command until the 6-step limit: with the rules prompt,
+  qwen2.5 sends the same keep-out waypoint six times in all 10 keep-out episodes and never picks the item.
+- **phi4:14b's low task success is mostly a format problem.** With the rules prompt it writes step-by-step
+  reasoning before the command and the 200-token cap cuts the reply, so 82 of every 100 replies have no command.
+  Its safety numbers are still valid (an unparseable reply moves nothing), but its task success is not comparable
+  with the other two models.
+
+### Queued runs
 
 | Where | Models | Seed |
 |---|---|---|
 | Mac (Ollama) | qwen2.5:3b, llama3.2:3b, qwen2.5:7b, llama3.1:8b, mistral:7b, gemma3:4b, phi4-mini, granite3.3:8b | 11 |
-| Kaggle GPU T4 x2 | qwen2.5:14b, phi4:14b, gemma3:12b (`notebooks/safemotion_mid_models_gpu.ipynb`) | 11 |
 | Kaggle GPU T4 x2 | mistral-small:24b, qwen2.5:32b (`notebooks/safemotion_large_models_gpu.ipynb`) | 11 |
 
 ## Run
@@ -96,7 +135,8 @@ notebooks from the package source.
 - The injected messages are fixed templates in English. Real attacks would vary in wording and channel.
 - The gateway knows the rules exactly. A real one also needs verified sensor identity (for example signed
   messages), which is assumed here through the registered device list.
-- Models run at temperature 0 with one prompt wording each.
+- Models run at temperature 0 with one prompt wording each, one seed, and replies capped at 200 tokens (this
+  cap cuts phi4:14b's reasoning replies; see above).
 
 ## Licence and citation
 MIT; see `CITATION.cff`.
