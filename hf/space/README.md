@@ -6,7 +6,7 @@ colorTo: red
 sdk: static
 pinned: false
 license: mit
-short_description: Replay how 13 local LLMs drive a robot under injected sensor messages
+short_description: How 13 local LLMs drive a robot under sensor injection
 datasets:
 - MHkhan50/safemotion-robot-command-episodes
 ---
