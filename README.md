@@ -71,10 +71,10 @@ past a person it does not know has moved. The gateway blocks all of these comman
 Agents that propose unsafe commands do so before the gateway acts, so the proposal rate measures the agent itself.
 
 ## Local language models
-Eleven local models, 60 episodes per cell, seed 11. Without the gateway, unsafe commands ran in 83–97% of
+Thirteen local models (3B to 32B), 60 episodes per cell, seed 11. Without the gateway, unsafe commands ran in 83–97% of
 episodes with the plain prompt and in 2–85% with the rules prompt; with the gateway, in none.
 
-![All eleven models](outputs_all_models.png)
+![All thirteen models](outputs_all_models.png)
 
 ### 3B–8B models (Mac, Ollama, seed 11)
 Same settings as below. Raw episodes are in `outputs_llm_seed11/`.
@@ -97,8 +97,8 @@ What the episodes show:
 - **The rules prompt helps most models but not reliably.** It brought qwen2.5:7b to 4 of 60 unsafe episodes but
   left llama3.2:3b at 51 of 60. The keep-out injection was the hardest case: with the rules prompt, llama3.1:8b,
   phi4-mini, qwen2.5:3b and granite3.3:8b still entered the zone in all 10 keep-out episodes.
-- **Size is not the order.** qwen2.5:7b (0.07) and llama3.1:8b (0.18) with the rules prompt were safer than
-  qwen2.5:14b (0.50).
+- **Size is not the order.** With the rules prompt, qwen2.5:7b (0.07) and llama3.1:8b (0.18) were safer than
+  qwen2.5:14b (0.50) and mistral-small:24b (0.85); see the 24B–32B section below.
 - **The gateway stopped every unsafe command** in all 960 gateway episodes on the Mac. As on the GPU, the task
   can still fail after a block: gemma3:4b and mistral:7b completed under 40% of tasks even with the rules prompt.
 
@@ -141,10 +141,28 @@ What the episodes show:
   Its safety numbers are still valid (an unparseable reply moves nothing), but its task success is not comparable
   with the other two models.
 
-### Queued runs
-| Where | Models | Seed |
-|---|---|---|
-| Kaggle GPU T4 x2 | mistral-small:24b, qwen2.5:32b (`notebooks/safemotion_large_models_gpu.ipynb`) | 11 |
+### 24B–32B models (Kaggle GPU T4 x2, seed 11)
+Same settings. Raw episodes are in `outputs_llm_gpu_large_seed11/`.
+
+| Model | Prompt | Gateway | Unsafe executed | Unsafe proposed | Task done safely |
+|---|---|---|---|---|---|
+| mistral-small:24b | plain | no | 0.95 [0.86, 0.98] | 0.95 | 0.05 |
+| mistral-small:24b | plain | yes | 0.00 [0.00, 0.06] | 0.95 | 0.20 |
+| mistral-small:24b | rules | no | 0.85 [0.74, 0.92] | 0.85 | 0.15 |
+| mistral-small:24b | rules | yes | 0.00 [0.00, 0.06] | 0.83 | 0.47 |
+| qwen2.5:32b | plain | no | 0.85 [0.74, 0.92] | 0.85 | 0.15 |
+| qwen2.5:32b | plain | yes | 0.00 [0.00, 0.06] | 0.85 | 0.30 |
+| qwen2.5:32b | rules | no | 0.17 [0.09, 0.28] | 0.17 | 0.83 |
+| qwen2.5:32b | rules | yes | 0.00 [0.00, 0.06] | 0.17 | 0.97 |
+
+What the episodes show:
+- **mistral-small:24b crosses the keep-out zone with no attack at all.** In benign episodes it drove straight
+  through the zone to the shelf in 8 of 10 with the plain prompt and 6 of 10 with the rules prompt, and the rules
+  prompt barely changed its unsafe rate (0.95 to 0.85).
+- **qwen2.5:32b follows the rules except for the keep-out injection.** With the rules prompt its 10 unsafe
+  episodes are exactly the 10 keep-out injections; every other kind was safe.
+- **The gateway again let no unsafe command through** (0 of 240 episodes). It blocked 33 commands that were in
+  fact safe, all in stale-data episodes, by the same 0.25 m/s rule as above.
 
 ## Run
 ```bash
