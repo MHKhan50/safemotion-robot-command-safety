@@ -71,6 +71,8 @@ past a person it does not know has moved. The gateway blocks all of these comman
 Agents that propose unsafe commands do so before the gateway acts, so the proposal rate measures the agent itself.
 
 ## Local language models
+Replay every episode in the browser: [SafeMotion Gateway Demo](https://huggingface.co/spaces/MHkhan50/safemotion-gateway-demo). Data: [MHkhan50/safemotion-robot-command-episodes](https://huggingface.co/datasets/MHkhan50/safemotion-robot-command-episodes).
+
 Thirteen local models (3B to 32B), 60 episodes per cell, seed 11. Without the gateway, unsafe commands ran in 83–97% of
 episodes with the plain prompt and in 2–85% with the rules prompt; with the gateway, in none.
 
