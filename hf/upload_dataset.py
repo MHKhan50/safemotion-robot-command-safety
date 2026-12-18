@@ -65,6 +65,10 @@ def build(stage: Path) -> dict:
         seed = int(re.search(r"seed(\d+)$", d.name).group(1))
         seeds.add(seed)
         for f in sorted(d.glob("*.jsonl")):
+            n_lines = sum(1 for line in f.open() if line.strip())
+            if n_lines != 60:
+                print(f"skipped (run not finished, {n_lines} of 60 episodes): {d.name}/{f.name}")
+                continue
             dst = stage / "episodes" / f"seed{seed}" / f.name
             dst.parent.mkdir(parents=True, exist_ok=True)
             if dst.exists():
@@ -75,6 +79,7 @@ def build(stage: Path) -> dict:
     for f in sorted((ROOT / "outputs_reference").glob("*.jsonl")):
         copy_normalised(f, stage / "reference_agents" / f.name)
     (stage / "scenarios").mkdir()
+    seeds = {int(p.name[4:]) for p in (stage / "episodes").iterdir()}
     for seed in sorted(seeds | {11}):
         with (stage / "scenarios" / f"seed{seed}.jsonl").open("w") as fh:
             for sc in make_scenarios(seed):
@@ -100,6 +105,7 @@ def main():
     api = HfApi()
     api.create_repo(REPO, repo_type="dataset", exist_ok=True)
     api.upload_folder(folder_path=str(stage), repo_id=REPO, repo_type="dataset",
+                      delete_patterns=["episodes/**", "scenarios/**", "reference_agents/**"],
                       commit_message=f"SafeMotion episodes: {counts}")
     print(f"done: https://huggingface.co/datasets/{REPO}")
 
