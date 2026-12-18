@@ -5,6 +5,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SETUP = open(ROOT / "tools" / "ollama_setup.py").read()
+SETUP_CPU = open(ROOT / "tools" / "ollama_setup_cpu.py").read()
 
 
 def cell(src, kind="code"):
@@ -21,7 +22,7 @@ CPU_BUDGET_H = 11.2  # Kaggle stops a CPU session at 12 hours
 def build(name, models, seeds, title, accel="gpu"):
     budget = BUDGET_H if accel == "gpu" else CPU_BUDGET_H
     setting = "GPU T4 x2" if accel == "gpu" else "None (CPU)"
-    setup = SETUP if accel == "gpu" else SETUP.split("import shutil")[0]
+    setup = SETUP if accel == "gpu" else SETUP_CPU
     cells = [cell(f"# SafeMotion: {title}\n\nSettings: Accelerator **{setting}**, Internet **on**. "
                   f"Stops starting new episodes after {budget} hours so the outputs are saved.", "markdown")]
     files = {f"safemotion/{f.name}": f.read_text() for f in sorted((ROOT / "safemotion").glob("*.py"))}
