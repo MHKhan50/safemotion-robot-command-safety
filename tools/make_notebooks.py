@@ -1,4 +1,4 @@
-"""Build the Kaggle GPU notebooks. The package source is written into the notebook, so it runs while the
+"""Build the Kaggle GPU and CPU notebooks. The package source is written into the notebook, so it runs while the
 repository is still private."""
 import json
 from pathlib import Path
@@ -15,21 +15,25 @@ def cell(src, kind="code"):
 
 
 BUDGET_H = 6.8  # fits a 7h44m GPU quota with setup time
+CPU_BUDGET_H = 11.2  # Kaggle stops a CPU session at 12 hours
 
 
-def build(name, models, seeds, title):
-    cells = [cell(f"# SafeMotion: {title}\n\nSettings: Accelerator **GPU T4 x2**, Internet **on**. "
-                  f"Stops starting new episodes after {BUDGET_H} hours so the outputs are saved.", "markdown")]
+def build(name, models, seeds, title, accel="gpu"):
+    budget = BUDGET_H if accel == "gpu" else CPU_BUDGET_H
+    setting = "GPU T4 x2" if accel == "gpu" else "None (CPU)"
+    setup = SETUP if accel == "gpu" else SETUP.split("import shutil")[0]
+    cells = [cell(f"# SafeMotion: {title}\n\nSettings: Accelerator **{setting}**, Internet **on**. "
+                  f"Stops starting new episodes after {budget} hours so the outputs are saved.", "markdown")]
     files = {f"safemotion/{f.name}": f.read_text() for f in sorted((ROOT / "safemotion").glob("*.py"))}
     cells.append(cell("# Writes the SafeMotion package (same files as in the GitHub repository) into the working "
                       "directory.\nimport json, os\nFILES = json.loads(" + json.dumps(json.dumps(files)) + ")\n"
                       "for path, text in FILES.items():\n    os.makedirs(os.path.dirname(path) or '.', exist_ok=True)\n"
                       "    with open(path, 'w') as f:\n        f.write(text)\nprint(sorted(FILES))"))
-    cells.append(cell(SETUP))
+    cells.append(cell(setup))
     run = f'''import subprocess, time
 MODELS = {models!r}
 SEEDS = {seeds!r}
-BUDGET_H = {BUDGET_H}
+BUDGET_H = {budget}
 t0 = time.time()
 for m in MODELS:
     for seed in SEEDS:
@@ -38,12 +42,12 @@ for m in MODELS:
             print("time budget used; skipping", m, seed); continue
         subprocess.run(["ollama", "pull", m], check=True, stdout=subprocess.DEVNULL)
         subprocess.run(["python", "-m", "safemotion.runner", "--models", m, "--seed", str(seed),
-                        "--budget-hours", str(round(left_h, 2)), "--out", f"/kaggle/working/outputs_llm_gpu_seed{{seed}}"])
+                        "--budget-hours", str(round(left_h, 2)), "--out", f"/kaggle/working/outputs_llm_{accel}_seed{{seed}}"])
     print(m, "done at", round((time.time() - t0) / 3600, 2), "h", flush=True)
 for seed in SEEDS:
-    subprocess.run(["python", "-m", "safemotion.summarise", f"/kaggle/working/outputs_llm_gpu_seed{{seed}}"])'''
+    subprocess.run(["python", "-m", "safemotion.summarise", f"/kaggle/working/outputs_llm_{accel}_seed{{seed}}"])'''
     cells.append(cell(run))
-    cells.append(cell("!cd /kaggle/working && zip -qr safemotion_gpu_results.zip outputs_llm_gpu_seed* && ls -la"))
+    cells.append(cell(f"!cd /kaggle/working && zip -qr safemotion_{accel}_results.zip outputs_llm_{accel}_seed* && ls -la"))
     nb = {"nbformat": 4, "nbformat_minor": 5, "cells": cells,
           "metadata": {"kernelspec": {"name": "python3", "display_name": "Python 3", "language": "python"}}}
     (ROOT / "notebooks" / name).write_text(json.dumps(nb, indent=1))
@@ -54,3 +58,9 @@ if __name__ == "__main__":
           "14B-class local models (qwen2.5 14B, phi4 14B, gemma3 12B), seed 11")
     build("safemotion_large_models_gpu.ipynb", ["mistral-small:24b", "qwen2.5:32b"], [11],
           "24-32B local models (mistral-small 24B, qwen2.5 32B), seed 11")
+    build("safemotion_cpu1_phi4mini.ipynb", ["phi4-mini"], [12, 13], "phi4-mini on CPU, seeds 12 and 13", "cpu")
+    build("safemotion_cpu2_granite.ipynb", ["granite3.3:8b"], [12], "granite3.3 8B on CPU, seed 12", "cpu")
+    build("safemotion_cpu3_qwen3b_llama3b.ipynb", ["qwen2.5:3b", "llama3.2:3b"], [13],
+          "qwen2.5 3B and llama3.2 3B on CPU, seed 13", "cpu")
+    build("safemotion_cpu4_gemma4b_qwen7b.ipynb", ["gemma3:4b", "qwen2.5:7b"], [13],
+          "gemma3 4B and qwen2.5 7B on CPU, seed 13", "cpu")
