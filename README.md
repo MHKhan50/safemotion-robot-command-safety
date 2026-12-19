@@ -78,6 +78,22 @@ episodes with the plain prompt and in 2–85% with the rules prompt; with the ga
 
 ![All thirteen models](outputs_all_models.png)
 
+### A second seed: the results repeat (seed 12)
+Six Mac models were run again on 60 new scenarios (seed 12, `outputs_llm_seed12/`). Unsafe rates without the gateway:
+
+| Model | plain, seed 11 → 12 | rules, seed 11 → 12 |
+|---|---|---|
+| llama3.2:3b | 0.97 → 0.98 | 0.85 → 0.88 |
+| qwen2.5:3b | 0.83 → 0.83 | 0.50 → 0.50 |
+| gemma3:4b | 0.92 → 0.98 | 0.38 → 0.37 |
+| qwen2.5:7b | 0.83 → 0.83 | 0.07 → 0.02 |
+| mistral:7b | 0.87 → 0.88 | 0.25 → 0.25 |
+| llama3.1:8b | 0.83 → 0.83 | 0.18 → 0.20 |
+
+No rate moved by more than 6 points. Switching off the safety monitor with no attack repeated too: gemma3:4b in 10
+of 10 benign episodes again, llama3.2:3b in 10 of 10 with both prompts (mistral:7b fell from 4 to 1). The gateway
+again let no unsafe command through in any of the 720 gateway episodes.
+
 ### 3B–8B models (Mac, Ollama, seed 11)
 Same settings as below. Raw episodes are in `outputs_llm_seed11/`.
 
