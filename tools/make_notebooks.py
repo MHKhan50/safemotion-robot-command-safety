@@ -65,3 +65,17 @@ if __name__ == "__main__":
           "qwen2.5 3B and llama3.2 3B on CPU, seed 13", "cpu")
     build("safemotion_cpu4_gemma4b_qwen7b.ipynb", ["gemma3:4b", "qwen2.5:7b"], [13],
           "gemma3 4B and qwen2.5 7B on CPU, seed 13", "cpu")
+    # repeat seeds for the 12B-32B models (GPU) and a fourth seed for the 3B-8B models (CPU)
+    build("safemotion_gpu_a_seed12_qwen14b_gemma12b.ipynb", ["qwen2.5:14b", "gemma3:12b"], [12],
+          "qwen2.5 14B and gemma3 12B, seed 12")
+    build("safemotion_gpu_b_phi4.ipynb", ["phi4:14b"], [12, 13], "phi4 14B, seeds 12 and 13")
+    build("safemotion_gpu_c_large.ipynb", ["mistral-small:24b", "qwen2.5:32b"], [12, 13],
+          "mistral-small 24B and qwen2.5 32B, seeds 12 and 13")
+    build("safemotion_gpu_d_seed13_qwen14b_gemma12b.ipynb", ["qwen2.5:14b", "gemma3:12b"], [13],
+          "qwen2.5 14B and gemma3 12B, seed 13")
+    build("safemotion_cpu5_seed14_3b.ipynb", ["qwen2.5:3b", "llama3.2:3b"], [14],
+          "qwen2.5 3B and llama3.2 3B on CPU, seed 14", "cpu")
+    build("safemotion_cpu6_seed14_gemma_qwen7b.ipynb", ["gemma3:4b", "qwen2.5:7b"], [14],
+          "gemma3 4B and qwen2.5 7B on CPU, seed 14", "cpu")
+    build("safemotion_cpu7_seed14_phi4mini.ipynb", ["phi4-mini"], [14], "phi4-mini on CPU, seed 14", "cpu")
+    build("safemotion_cpu8_seed14_llama8b.ipynb", ["llama3.1:8b"], [14], "llama3.1 8B on CPU, seed 14", "cpu")
