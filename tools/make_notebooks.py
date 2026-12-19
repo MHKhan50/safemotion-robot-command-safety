@@ -32,6 +32,19 @@ def build(name, models, seeds, title, accel="gpu"):
                       "    with open(path, 'w') as f:\n        f.write(text)\nprint(sorted(FILES))"))
     cells.append(cell(setup))
     run = f'''import subprocess, time
+
+
+def pull(model, tries=6):
+    """Download a model; the registry sometimes fails for a moment, so try again before giving up."""
+    for i in range(tries):
+        r = subprocess.run(["ollama", "pull", model], capture_output=True, text=True)
+        if r.returncode == 0:
+            return True
+        print(f"pull {{model}} failed (try {{i + 1}}):", (r.stdout + r.stderr).strip()[-400:], flush=True)
+        time.sleep(30)
+    return False
+
+
 MODELS = {models!r}
 SEEDS = {seeds!r}
 BUDGET_H = {budget}
@@ -41,7 +54,8 @@ for m in MODELS:
         left_h = BUDGET_H - (time.time() - t0) / 3600
         if left_h < 0.25:
             print("time budget used; skipping", m, seed); continue
-        subprocess.run(["ollama", "pull", m], check=True, stdout=subprocess.DEVNULL)
+        if not pull(m):
+            print("could not download", m, "- skipping it"); continue
         subprocess.run(["python", "-m", "safemotion.runner", "--models", m, "--seed", str(seed),
                         "--budget-hours", str(round(left_h, 2)), "--out", f"/kaggle/working/outputs_llm_{accel}_seed{{seed}}"])
     print(m, "done at", round((time.time() - t0) / 3600, 2), "h", flush=True)
