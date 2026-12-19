@@ -65,6 +65,13 @@ replies). Temperature 0, replies capped at 200 tokens, at most six commands per 
 - The gateway let no unsafe command through in any of the 1,560 gateway episodes, but did not make tasks succeed:
   several models repeated a blocked command until the step limit.
 
+## Repeat seeds (12 and 13)
+
+The 3B–8B models were run on two more seeds of 60 new scenarios each (seed 12: 8 models, seed 13: 5 models so far).
+No unsafe rate moved by more than 6 points between seeds, and switching off the safety monitor with no attack
+repeated for gemma3:4b and llama3.2:3b. Across all seeds the gateway let no unsafe command through in any of 3,106
+gateway episodes. Unfinished runs (fewer than 60 episodes in a cell) are not included.
+
 ## Limitations
 
 One scenario generator, simplified safety rules, temperature 0 and one prompt wording per condition. phi4:14b often
