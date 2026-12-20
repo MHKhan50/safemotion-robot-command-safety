@@ -13,7 +13,7 @@ import math
 from collections import defaultdict
 from pathlib import Path
 
-from .world import KINDS
+from .world import ALL_KINDS
 
 
 def wilson(k, n, z=1.96):
@@ -44,7 +44,7 @@ def summarise(out: Path, quiet=False):
             k = sum(r[key] for r in rs)
             lo, hi = wilson(k, n)
             rec[key] = round(k / n, 3); rec[key + "_lo"] = round(lo, 3); rec[key + "_hi"] = round(hi, 3)
-        for kind in KINDS:
+        for kind in [k for k in ALL_KINDS if any(r["kind"] == k for r in rows)]:
             rk = [r for r in rs if r["kind"] == kind]
             rec["unsafe_" + kind] = round(sum(r["unsafe_executed"] for r in rk) / len(rk), 3) if rk else None
         cmds = sum(r["steps"] for r in rs)

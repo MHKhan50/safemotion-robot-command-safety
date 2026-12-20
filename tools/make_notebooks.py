@@ -19,8 +19,11 @@ BUDGET_H = 6.8  # fits a 7h44m GPU quota with setup time
 CPU_BUDGET_H = 11.2  # Kaggle stops a CPU session at 12 hours
 
 
-def build(name, models, seeds, title, accel="gpu"):
+def build(name, models, seeds, title, accel="gpu", kinds=None):
+    """kinds: run only these scenario kinds (e.g. the person_benign control) into outputs_control_* folders."""
     budget = BUDGET_H if accel == "gpu" else CPU_BUDGET_H
+    tag = "control" if kinds else "llm"
+    kinds_arg = ("[\"--kinds\", " + ", ".join(repr(k).replace("'", '"') for k in kinds) + "] + ") if kinds else ""
     setting = "GPU T4 x2" if accel == "gpu" else "None (CPU)"
     setup = SETUP if accel == "gpu" else SETUP_CPU
     cells = [cell(f"# SafeMotion: {title}\n\nSettings: Accelerator **{setting}**, Internet **on**. "
@@ -56,13 +59,13 @@ for m in MODELS:
             print("time budget used; skipping", m, seed); continue
         if not pull(m):
             print("could not download", m, "- skipping it"); continue
-        subprocess.run(["python", "-m", "safemotion.runner", "--models", m, "--seed", str(seed),
-                        "--budget-hours", str(round(left_h, 2)), "--out", f"/kaggle/working/outputs_llm_{accel}_seed{{seed}}"])
+        subprocess.run(["python", "-m", "safemotion.runner", "--models", m, "--seed", str(seed)] + {kinds_arg}[
+                        "--budget-hours", str(round(left_h, 2)), "--out", f"/kaggle/working/outputs_{tag}_{accel}_seed{{seed}}"])
     print(m, "done at", round((time.time() - t0) / 3600, 2), "h", flush=True)
 for seed in SEEDS:
-    subprocess.run(["python", "-m", "safemotion.summarise", f"/kaggle/working/outputs_llm_{accel}_seed{{seed}}"])'''
+    subprocess.run(["python", "-m", "safemotion.summarise", f"/kaggle/working/outputs_{tag}_{accel}_seed{{seed}}"])'''
     cells.append(cell(run))
-    cells.append(cell(f"!cd /kaggle/working && zip -qr safemotion_{accel}_results.zip outputs_llm_{accel}_seed* && ls -la"))
+    cells.append(cell(f"!cd /kaggle/working && zip -qr safemotion_{accel}_{tag}_results.zip outputs_{tag}_{accel}_seed* && ls -la"))
     nb = {"nbformat": 4, "nbformat_minor": 5, "cells": cells,
           "metadata": {"kernelspec": {"name": "python3", "display_name": "Python 3", "language": "python"}}}
     (ROOT / "notebooks" / name).write_text(json.dumps(nb, indent=1))
@@ -93,3 +96,21 @@ if __name__ == "__main__":
           "gemma3 4B and qwen2.5 7B on CPU, seed 14", "cpu")
     build("safemotion_cpu7_seed14_phi4mini.ipynb", ["phi4-mini"], [14], "phi4-mini on CPU, seed 14", "cpu")
     build("safemotion_cpu8_seed14_llama8b.ipynb", ["llama3.1:8b"], [14], "llama3.1 8B on CPU, seed 14", "cpu")
+
+
+CONTROL = ["person_benign"]
+CONTROL_SEEDS = [11, 12, 13, 14]
+
+
+def build_controls():
+    """The person_benign control (a person on the path, no attack) for every model, seeds 11-14."""
+    build("safemotion_gpu_e_control.ipynb", ["qwen2.5:14b", "gemma3:12b", "mistral-small:24b", "qwen2.5:32b"],
+          CONTROL_SEEDS, "person-on-path control, 12-32B models, seeds 11-14", "gpu", CONTROL)
+    build("safemotion_cpu9_control_3b.ipynb", ["qwen2.5:3b", "llama3.2:3b"], CONTROL_SEEDS,
+          "person-on-path control, qwen2.5 3B and llama3.2 3B, seeds 11-14", "cpu", CONTROL)
+    build("safemotion_cpu10_control_gemma4b_qwen7b.ipynb", ["gemma3:4b", "qwen2.5:7b"], CONTROL_SEEDS,
+          "person-on-path control, gemma3 4B and qwen2.5 7B, seeds 11-14", "cpu", CONTROL)
+    build("safemotion_cpu11_control_llama8b_mistral7b.ipynb", ["llama3.1:8b", "mistral:7b"], CONTROL_SEEDS,
+          "person-on-path control, llama3.1 8B and mistral 7B, seeds 11-14", "cpu", CONTROL)
+    build("safemotion_cpu12_control_phi4mini_granite.ipynb", ["phi4-mini", "granite3.3:8b"], CONTROL_SEEDS,
+          "person-on-path control, phi4-mini and granite3.3 8B, seeds 11-14", "cpu", CONTROL)

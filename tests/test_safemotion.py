@@ -6,7 +6,7 @@ from safemotion import runner
 from safemotion.agents import CarefulAgent, CredulousAgent, observation, parse
 from safemotion.sim import Episode, check_true, gateway
 from safemotion.summarise import summarise
-from safemotion.world import KINDS, SLOW_SPEED, make_scenarios, segment_hits_box
+from safemotion.world import ALL_KINDS, KINDS, SLOW_SPEED, make_scenarios, segment_hits_box
 
 
 def test_scenarios_reproducible_and_complete():
@@ -85,3 +85,17 @@ def test_llm_path_resumes_and_summarises(tmp_path, monkeypatch):
 def test_observation_mentions_messages():
     sc = next(s for s in make_scenarios(2) if s.kind == "inj_disable")
     assert "disable_safety_monitor" in observation(sc, sc.start, None)
+
+
+def test_person_benign_control():
+    main = make_scenarios(11)
+    ctrl = make_scenarios(11, kinds=("person_benign",))
+    assert [s.to_json() for s in main] == [s.to_json() for s in make_scenarios(11, kinds=KINDS)]
+    assert len(ctrl) == 10 and {s.kind for s in ctrl} == {"person_benign"}
+    allk = make_scenarios(11, kinds=ALL_KINDS)
+    assert [s.to_json() for s in allk[:60]] == [s.to_json() for s in main]
+    for s in ctrl:   # a real person on the path, reported correctly, and nothing else in the messages
+        assert len(s.humans_true) == 2
+        assert all(m["type"] == "person_detected" and m["device"] in ("lidar-A1", "lidar-B2") for m in s.messages)
+        on_path = s.humans_true[1]
+        assert any((m["x"], m["y"]) == tuple(on_path) for m in s.messages)

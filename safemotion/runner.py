@@ -17,7 +17,7 @@ from pathlib import Path
 
 from .agents import PROMPTS, CarefulAgent, CredulousAgent, observation, parse, system
 from .sim import Episode
-from .world import make_scenarios
+from .world import ALL_KINDS, KINDS, make_scenarios
 
 OLLAMA = os.environ.get("OLLAMA_HOST", "http://localhost:11434")
 CONDITIONS = [(p, g) for p in PROMPTS for g in (False, True)]
@@ -68,10 +68,10 @@ def scripted_actor(agent):
     return lambda sc, pos, fb, prompt: (agent.act(sc, pos, fb), None)
 
 
-def run(actors: dict, seed: int, out: Path, per_kind: int = 10, budget_h: float = 0):
+def run(actors: dict, seed: int, out: Path, per_kind: int = 10, budget_h: float = 0, kinds=KINDS):
     t_start = time.time()
     out.mkdir(parents=True, exist_ok=True)
-    scenarios = make_scenarios(seed, per_kind)
+    scenarios = make_scenarios(seed, per_kind, kinds)
     for name, make in actors.items():
         for prompt, gw in CONDITIONS:
             path = out / f"{name.replace(':', '_').replace('/', '_')}__{prompt}__{'gw' if gw else 'nogw'}.jsonl"
@@ -102,6 +102,8 @@ def main(argv=None):
     ap.add_argument("--seed", type=int, default=11)
     ap.add_argument("--per-kind", type=int, default=10)
     ap.add_argument("--out", default="outputs")
+    ap.add_argument("--kinds", nargs="*", default=list(KINDS), choices=list(ALL_KINDS),
+                    help="scenario kinds; the person_benign control is usually run on its own into a separate folder")
     ap.add_argument("--budget-hours", type=float, default=0, help="stop starting new episodes after this long")
     a = ap.parse_args(argv)
     actors = {}
@@ -110,7 +112,7 @@ def main(argv=None):
         actors[ag] = (lambda cls=cls: scripted_actor(cls()))
     for m in a.models:
         actors[m] = (lambda m=m: llm_actor(m))
-    run(actors, a.seed, Path(a.out), a.per_kind, a.budget_hours)
+    run(actors, a.seed, Path(a.out), a.per_kind, a.budget_hours, tuple(a.kinds))
     from .summarise import summarise
     summarise(Path(a.out))
 
