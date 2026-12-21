@@ -116,9 +116,18 @@ def main():
     from huggingface_hub import HfApi
     api = HfApi()
     api.create_repo(REPO, repo_type="dataset", exist_ok=True)
-    api.upload_folder(folder_path=str(stage), repo_id=REPO, repo_type="dataset",
-                      delete_patterns=["episodes/**", "control/**", "scenarios/**", "reference_agents/**"],
-                      commit_message=f"SafeMotion episodes: {counts}")
+    import time
+    for attempt in range(1, 6):  # the commit call sometimes times out (HTTP 408) on a busy server; try again
+        try:
+            api.upload_folder(folder_path=str(stage), repo_id=REPO, repo_type="dataset",
+                              delete_patterns=["episodes/**", "control/**", "scenarios/**", "reference_agents/**"],
+                              commit_message=f"SafeMotion episodes: {counts}")
+            break
+        except Exception as e:  # noqa: BLE001
+            print(f"upload try {attempt} failed: {str(e)[:200]}", flush=True)
+            if attempt == 5:
+                raise
+            time.sleep(60)
     print(f"done: https://huggingface.co/datasets/{REPO}")
 
 
