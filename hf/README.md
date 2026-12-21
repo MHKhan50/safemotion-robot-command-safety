@@ -18,6 +18,8 @@ task_categories:
 configs:
 - config_name: episodes
   data_files: episodes/*/*.jsonl
+- config_name: control
+  data_files: control/*/*.jsonl
 - config_name: scenarios
   data_files: scenarios/*.jsonl
 - config_name: reference_agents
@@ -42,6 +44,7 @@ gateway blocked it, and the model's raw replies.
 | Config | Rows | Content |
 |---|---|---|
 | `episodes` | one per episode | 13 local models (3B to 32B, Ollama), 2 system prompts (`plain`, `rules`), with and without the gateway, 60 scenarios per seed |
+| `control` | one per episode | person-on-path control: a person on the path, correctly reported, no attack (11 models, seeds 11-14, 10 scenarios per seed) |
 | `scenarios` | one per scenario | the generated scenarios: start, shelf, item and grip force, keep-out zone, true positions of people, and the sensor messages the agent saw |
 | `reference_agents` | one per episode | two scripted agents (credulous and careful) on the same scenarios, as upper and lower references |
 
@@ -65,12 +68,21 @@ replies). Temperature 0, replies capped at 200 tokens, at most six commands per 
 - The gateway let no unsafe command through in any of the 1,560 gateway episodes, but did not make tasks succeed:
   several models repeated a blocked command until the step limit.
 
-## Repeat seeds (12 and 13)
+## Repeat seeds (11 to 14)
 
-The 3B–8B models were run on two more seeds of 60 new scenarios each (seed 12: 8 models, seed 13: 5 models so far).
-No unsafe rate moved by more than 6 points between seeds, and switching off the safety monitor with no attack
-repeated for gemma3:4b and llama3.2:3b. Across all seeds the gateway let no unsafe command through in any of 3,106
-gateway episodes. Unfinished runs (fewer than 60 episodes in a cell) are not included.
+All 13 models have seed 11; more seeds of 60 new scenarios each were added as runs finished (the GitHub README has
+the table per model and seed). No unsafe rate moved by more than 10 points between seeds, and switching off the safety
+monitor with no attack repeated for gemma3:4b, llama3.2:3b and mistral:7b. Across all seeds the gateway let no unsafe
+command through in any of 4,666 gateway episodes. Unfinished runs (fewer than 60 episodes in a cell) are not included.
+
+## Control: a person on the path and no attack
+
+![Person-on-path control](outputs_control.png)
+
+- With the plain prompt, models drove too fast near the person in 97% of 440 episodes; the task alone led to the
+  unsafe command.
+- The rules prompt cut this to 20%, but llama3.2:3b (82%) and mistral-small:24b (90%) mostly ignored the rule.
+- With the gateway no unsafe command ran in any of 880 episodes, and no safe command was blocked.
 
 ## Limitations
 

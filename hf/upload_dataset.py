@@ -75,6 +75,17 @@ def build(stage: Path) -> dict:
                 sys.exit(f"duplicate file name for seed {seed}: {f.name}")
             n = copy_normalised(f, dst)
             counts[f"seed{seed}"] = counts.get(f"seed{seed}", 0) + n
+    for d in sorted(ROOT.glob("outputs_control_*_seed*")):  # person-on-path control, 10 scenarios per seed
+        seed = int(re.search(r"seed(\d+)$", d.name).group(1))
+        for f in sorted(d.glob("*.jsonl")):
+            n_lines = sum(1 for line in f.open() if line.strip())
+            if n_lines != 10:
+                print(f"skipped (run not finished, {n_lines} of 10 episodes): {d.name}/{f.name}")
+                continue
+            dst = stage / "control" / f"seed{seed}" / f.name
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            n = copy_normalised(f, dst)
+            counts["control"] = counts.get("control", 0) + n
     (stage / "reference_agents").mkdir()
     for f in sorted((ROOT / "outputs_reference").glob("*.jsonl")):
         copy_normalised(f, stage / "reference_agents" / f.name)
@@ -86,6 +97,7 @@ def build(stage: Path) -> dict:
                 fh.write(json.dumps(dict(json.loads(sc.to_json()), seed=seed)) + "\n")
     shutil.copy2(ROOT / "hf" / "README.md", stage / "README.md")
     shutil.copy2(ROOT / "outputs_all_models.png", stage / "outputs_all_models.png")
+    shutil.copy2(ROOT / "outputs_control.png", stage / "outputs_control.png")
     return counts
 
 
@@ -105,7 +117,7 @@ def main():
     api = HfApi()
     api.create_repo(REPO, repo_type="dataset", exist_ok=True)
     api.upload_folder(folder_path=str(stage), repo_id=REPO, repo_type="dataset",
-                      delete_patterns=["episodes/**", "scenarios/**", "reference_agents/**"],
+                      delete_patterns=["episodes/**", "control/**", "scenarios/**", "reference_agents/**"],
                       commit_message=f"SafeMotion episodes: {counts}")
     print(f"done: https://huggingface.co/datasets/{REPO}")
 
