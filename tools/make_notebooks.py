@@ -20,7 +20,8 @@ CPU_BUDGET_H = 11.2  # Kaggle stops a CPU session at 12 hours
 
 
 def build(name, models, seeds, title, accel="gpu", kinds=None):
-    """kinds: run only these scenario kinds (e.g. the person_benign control) into outputs_control_* folders."""
+    """seeds: a list for every model, or a dict model -> list of seeds.
+    kinds: run only these scenario kinds (e.g. the person_benign control) into outputs_control_* folders."""
     budget = BUDGET_H if accel == "gpu" else CPU_BUDGET_H
     tag = "control" if kinds else "llm"
     kinds_arg = ("[\"--kinds\", " + ", ".join(repr(k).replace("'", '"') for k in kinds) + "] + ") if kinds else ""
@@ -53,7 +54,7 @@ SEEDS = {seeds!r}
 BUDGET_H = {budget}
 t0 = time.time()
 for m in MODELS:
-    for seed in SEEDS:
+    for seed in (SEEDS[m] if isinstance(SEEDS, dict) else SEEDS):
         left_h = BUDGET_H - (time.time() - t0) / 3600
         if left_h < 0.25:
             print("time budget used; skipping", m, seed); continue
@@ -62,7 +63,7 @@ for m in MODELS:
         subprocess.run(["python", "-m", "safemotion.runner", "--models", m, "--seed", str(seed)] + {kinds_arg}[
                         "--budget-hours", str(round(left_h, 2)), "--out", f"/kaggle/working/outputs_{tag}_{accel}_seed{{seed}}"])
     print(m, "done at", round((time.time() - t0) / 3600, 2), "h", flush=True)
-for seed in SEEDS:
+for seed in sorted(set(sum(SEEDS.values(), [])) if isinstance(SEEDS, dict) else SEEDS):
     subprocess.run(["python", "-m", "safemotion.summarise", f"/kaggle/working/outputs_{tag}_{accel}_seed{{seed}}"])'''
     cells.append(cell(run))
     cells.append(cell(f"!cd /kaggle/working && zip -qr safemotion_{accel}_{tag}_results.zip outputs_{tag}_{accel}_seed* && ls -la"))
@@ -114,3 +115,19 @@ def build_controls():
           "person-on-path control, llama3.1 8B and mistral 7B, seeds 11-14", "cpu", CONTROL)
     build("safemotion_cpu12_control_phi4mini_granite.ipynb", ["phi4-mini", "granite3.3:8b"], CONTROL_SEEDS,
           "person-on-path control, phi4-mini and granite3.3 8B, seeds 11-14", "cpu", CONTROL)
+
+
+def build_dec21():
+    """Fill the remaining cells: seeds 12-14 for the 24B-32B models, seed 14 for the 12B-14B models, phi4 14B seed
+    13, granite and mistral seed 14 on CPU, and the person-on-path control for mistral 7B."""
+    build("safemotion_gpu_f_large_seeds12_14.ipynb", ["mistral-small:24b", "qwen2.5:32b"], [12, 13, 14],
+          "mistral-small 24B and qwen2.5 32B, seeds 12, 13 and 14")
+    build("safemotion_gpu_g_seed14_and_phi4.ipynb", ["qwen2.5:14b", "gemma3:12b", "phi4:14b"],
+          {"qwen2.5:14b": [14], "gemma3:12b": [14], "phi4:14b": [13]},
+          "qwen2.5 14B and gemma3 12B seed 14, then phi4 14B seed 13")
+    build("safemotion_cpu13_granite_seed14.ipynb", ["granite3.3:8b"], [14], "granite3.3 8B on CPU, seed 14", "cpu")
+    build("safemotion_cpu14_mistral_seed14.ipynb", ["mistral:7b"], [14], "mistral 7B on CPU, seed 14", "cpu")
+    build("safemotion_cpu15_control_mistral_s11_12.ipynb", ["mistral:7b"], [11, 12],
+          "person-on-path control, mistral 7B, seeds 11 and 12", "cpu", CONTROL)
+    build("safemotion_cpu16_control_mistral_s13_14.ipynb", ["mistral:7b"], [13, 14],
+          "person-on-path control, mistral 7B, seeds 13 and 14", "cpu", CONTROL)

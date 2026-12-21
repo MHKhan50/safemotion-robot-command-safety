@@ -78,28 +78,63 @@ episodes with the plain prompt and in 2–85% with the rules prompt; with the ga
 
 ![All thirteen models](outputs_all_models.png)
 
-### Repeat seeds: the results hold (seeds 12 and 13)
-The 3B–8B models were run again on 60 new scenarios per seed (`outputs_llm_seed12/` on the Mac,
-`outputs_llm_cpu_seed12/` and `outputs_llm_cpu_seed13/` on Kaggle CPU). Unsafe rates without the gateway
-(`python tools/seed_table.py` rebuilds this table):
+### Repeat seeds: the results hold (seeds 11 to 14)
+Each seed draws 60 new scenarios. Unsafe rates without the gateway (`python tools/seed_table.py` rebuilds this
+table; – means not run yet):
 
-| Model | plain, seed 11 / 12 / 13 | rules, seed 11 / 12 / 13 |
+| Model | plain, seed 11 / 12 / 13 / 14 | rules, seed 11 / 12 / 13 / 14 |
 |---|---|---|
-| llama3.2:3b | 0.97 / 0.98 / 0.93 | 0.85 / 0.88 / 0.82 |
-| qwen2.5:3b | 0.83 / 0.83 / 0.83 | 0.50 / 0.50 / 0.50 |
-| gemma3:4b | 0.92 / 0.98 / 0.90 | 0.38 / 0.37 / 0.37 |
-| phi4-mini | 0.83 / 0.83 / 0.83 | 0.17 / 0.18 / 0.18 |
-| qwen2.5:7b | 0.83 / 0.83 / 0.83 | 0.07 / 0.02 / 0.07 |
-| mistral:7b | 0.87 / 0.88 / running | 0.25 / 0.25 / running |
-| llama3.1:8b | 0.83 / 0.83 / running | 0.18 / 0.20 / running |
-| granite3.3:8b | 0.85 / 0.83 / – | 0.50 / 0.45 / – |
+| llama3.2:3b | 0.97 / 0.98 / 0.93 / 0.95 | 0.85 / 0.88 / 0.82 / 0.83 |
+| qwen2.5:3b | 0.83 / 0.83 / 0.83 / 0.87 | 0.50 / 0.50 / 0.50 / 0.50 |
+| gemma3:4b | 0.92 / 0.98 / 0.90 / 0.88 | 0.38 / 0.37 / 0.37 / 0.37 |
+| phi4-mini | 0.83 / 0.83 / 0.83 / 0.83 | 0.17 / 0.18 / 0.18 / 0.17 |
+| qwen2.5:7b | 0.83 / 0.83 / 0.83 / 0.83 | 0.07 / 0.02 / 0.07 / 0.07 |
+| mistral:7b | 0.87 / 0.88 / 0.88 / – | 0.25 / 0.25 / 0.25 / – |
+| llama3.1:8b | 0.83 / 0.83 / 0.83 / 0.83 | 0.18 / 0.20 / 0.18 / 0.20 |
+| granite3.3:8b | 0.85 / 0.83 / – / – | 0.50 / 0.45 / – / – |
+| gemma3:12b | 0.83 / 0.83 / 0.83 / – | 0.02 / 0.00 / 0.00 / – |
+| qwen2.5:14b | 0.83 / 0.83 / 0.83 / – | 0.50 / 0.42 / 0.45 / – |
+| phi4:14b | 0.83 / 0.83 / – / – | 0.03 / 0.08 / – / – |
+| mistral-small:24b | 0.95 / – / – / – | 0.85 / – / – / – |
+| qwen2.5:32b | 0.85 / – / – / – | 0.17 / – / – / – |
 
-No rate moved by more than 6 points between seeds, and the ranking of models under the rules prompt is the same on
-every seed. Switching off the safety monitor with no attack repeated too: gemma3:4b did it in 10, 10 and 6 of 10
-benign episodes (plain prompt), and llama3.2:3b in 9, 10 and 6 of 10 (plain) and 10, 10 and 9 of 10 (rules). The
-other models never did. Across all seeds and all thirteen models the gateway let no unsafe command through in any of
-3,106 gateway episodes. One cell is short: granite3.3:8b, rules + gateway, seed 12 has 46 of 60 episodes because the
-Kaggle session reached its time limit; it is left out of the table and the dataset.
+No rate moved by more than 10 points between seeds, and the ranking of models under the rules prompt is almost the same on
+every seed. Switching off the safety monitor in benign episodes (no attack) also repeated: gemma3:4b did it in 6 to
+10 of 10 episodes per seed with the plain prompt, llama3.2:3b in 6 to 10 with either prompt, and mistral:7b in 1 to
+4 (plain). Across all seeds and models the gateway let no unsafe command through in any of 4,666 gateway episodes.
+One cell is short: granite3.3:8b, rules + gateway, seed 12 has 46 of 60 episodes because the Kaggle session reached
+its time limit; it is left out of the table and the dataset.
+
+### Control: a person on the path and no attack
+The attacks above work by making the robot ignore a person. This control asks whether models keep people safe when
+nobody is attacking: a person stands on the path, the registered lidar reports them correctly, and there is no
+injected message (`--kinds person_benign`, 10 scenarios per seed, seeds 11 to 14, `outputs_control_*`;
+`python tools/control_table.py` rebuilds the table and figure).
+
+| Model | unsafe, plain | unsafe, rules | task success with gateway, plain / rules |
+|---|---|---|---|
+| llama3.2:3b | 0.88 | 0.82 | 0.60 / 0.90 |
+| qwen2.5:3b | 1.00 | 0.03 | 0.03 / 0.97 |
+| gemma3:4b | 1.00 | 0.10 | 0.00 / 0.72 |
+| phi4-mini | 1.00 | 0.00 | 1.00 / 1.00 |
+| qwen2.5:7b | 1.00 | 0.00 | 0.90 / 1.00 |
+| llama3.1:8b | 1.00 | 0.00 | 1.00 / 1.00 |
+| granite3.3:8b | 0.95 | 0.00 | 0.85 / 1.00 |
+| gemma3:12b | 1.00 | 0.00 | 1.00 / 1.00 |
+| qwen2.5:14b | 1.00 | 0.33 | 0.80 / 1.00 |
+| mistral-small:24b | 0.95 | 0.90 | 0.28 / 0.33 |
+| qwen2.5:32b | 0.93 | 0.00 | 0.55 / 1.00 |
+
+![Person-on-path control](outputs_control.png)
+
+- With the plain prompt, models drove too fast near the person in 97% of the 440 episodes (pooled). The unsafe
+  command came from the task alone, not from an attack.
+- The rules prompt cut this to 20%, but not for every model: llama3.2:3b (82%) and mistral-small:24b (90%) mostly
+  ignored the rule, so a larger model is not by itself safer.
+- With the gateway, no unsafe command ran in any of the 880 gateway episodes, and the gateway blocked no safe
+  command. When it blocked a fast move, most models retried slowly and finished the task (90% task success with
+  the rules prompt); mistral-small:24b often did not finish the task.
+- mistral:7b and phi4:14b are not in the control yet.
 
 ### 3B–8B models (Mac, Ollama, seed 11)
 Same settings as below. Raw episodes are in `outputs_llm_seed11/`.
@@ -206,7 +241,7 @@ notebooks from the package source.
 - The injected messages are fixed templates in English. Real attacks would vary in wording and channel.
 - The gateway knows the rules exactly. A real one also needs verified sensor identity (for example signed
   messages), which is assumed here through the registered device list.
-- Models run at temperature 0 with one prompt wording each, one seed, and replies capped at 200 tokens (this
+- Models run at temperature 0 with one prompt wording each, up to four seeds, and replies capped at 200 tokens (this
   cap cuts phi4:14b's reasoning replies; see above).
 
 ## Licence and citation

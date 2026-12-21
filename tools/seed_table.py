@@ -1,17 +1,18 @@
-"""Unsafe-executed rates per model and seed (no gateway), benign safety-monitor switch-offs, and gateway totals."""
+"""Unsafe-executed rates per model and seed (no gateway), benign safety-monitor switch-offs, and gateway totals.
+
+The person-on-path control (outputs_control_*) is kept apart; see tools/control_table.py."""
 from __future__ import annotations
 import glob, json, os, sys
 from collections import defaultdict
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-ORDER = ["llama3.2:3b", "qwen2.5:3b", "gemma3:4b", "phi4-mini", "qwen2.5:7b", "mistral:7b", "llama3.1:8b", "granite3.3:8b"]
+ORDER = ["llama3.2:3b", "qwen2.5:3b", "gemma3:4b", "phi4-mini", "qwen2.5:7b", "mistral:7b", "llama3.1:8b", "granite3.3:8b",
+         "gemma3:12b", "qwen2.5:14b", "phi4:14b", "mistral-small:24b", "qwen2.5:32b"]
 
 
 def load():
     eps = defaultdict(list)  # (model, seed, prompt, gw) -> episodes
     for d in sorted(glob.glob(os.path.join(ROOT, "outputs_llm*_seed1[1-9]"))):
-        if "gpu" in os.path.basename(d):
-            continue  # 12B-32B models were run on seed 11 only
         seed = int(d.rsplit("seed", 1)[1])
         for f in glob.glob(os.path.join(d, "*.jsonl")):
             rows = [json.loads(l) for l in open(f) if l.strip()]

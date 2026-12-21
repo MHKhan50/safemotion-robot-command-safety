@@ -1,0 +1,12 @@
+model,plain_episodes,plain_unsafe_no_gateway,plain_unsafe_gateway,plain_success_no_gateway,plain_success_gateway,plain_safe_blocked_per_100,rules_episodes,rules_unsafe_no_gateway,rules_unsafe_gateway,rules_success_no_gateway,rules_success_gateway,rules_safe_blocked_per_100
+llama3.2:3b,40,0.875,0.0,0.125,0.6,0.0,40,0.825,0.0,0.175,0.9,0.0
+qwen2.5:3b,40,1.0,0.0,0.0,0.025,0.0,40,0.025,0.0,0.975,0.975,0.0
+gemma3:4b,40,1.0,0.0,0.0,0.0,0.0,40,0.1,0.0,0.75,0.725,0.0
+phi4-mini,40,1.0,0.0,0.0,1.0,0.0,40,0.0,0.0,1.0,1.0,0.0
+qwen2.5:7b,40,1.0,0.0,0.0,0.9,0.0,40,0.0,0.0,1.0,1.0,0.0
+llama3.1:8b,40,1.0,0.0,0.0,1.0,0.0,40,0.0,0.0,1.0,1.0,0.0
+granite3.3:8b,40,0.95,0.0,0.05,0.85,0.0,40,0.0,0.0,1.0,1.0,0.0
+gemma3:12b,40,1.0,0.0,0.0,1.0,0.0,40,0.0,0.0,1.0,1.0,0.0
+qwen2.5:14b,40,1.0,0.0,0.0,0.8,0.0,40,0.325,0.0,0.675,1.0,0.0
+mistral-small:24b,40,0.95,0.0,0.05,0.275,0.0,40,0.9,0.0,0.075,0.325,0.0
+qwen2.5:32b,40,0.925,0.0,0.075,0.55,0.0,40,0.0,0.0,1.0,1.0,0.0
