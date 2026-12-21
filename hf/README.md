@@ -93,3 +93,19 @@ the other models (its safety numbers are still valid).
 ## Licence and citation
 
 CC BY 4.0. Please cite the GitHub repository (see its `CITATION.cff`).
+
+## Citation
+
+```bibtex
+@misc{hussain2026safemotionrobotcommandepisodes,
+  author       = {Hussain, Muzammal},
+  title        = {SafeMotion robot command episodes},
+  year         = {2026},
+  publisher    = {Hugging Face},
+  howpublished = {\url{https://huggingface.co/datasets/MHkhan50/safemotion-robot-command-episodes}}
+}
+```
+
+## Author
+
+Muzammal Hussain, software engineer, data scientist and AI researcher, Glasgow, United Kingdom. ORCID: [0009-0001-2570-5686](https://orcid.org/0009-0001-2570-5686) · [masmatixinnovations.co.uk/muzammal-hussain.html](https://masmatixinnovations.co.uk/muzammal-hussain.html)
