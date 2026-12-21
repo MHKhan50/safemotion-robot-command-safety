@@ -131,3 +131,10 @@ def build_dec21():
           "person-on-path control, mistral 7B, seeds 11 and 12", "cpu", CONTROL)
     build("safemotion_cpu16_control_mistral_s13_14.ipynb", ["mistral:7b"], [13, 14],
           "person-on-path control, mistral 7B, seeds 13 and 14", "cpu", CONTROL)
+
+
+def build_dec21_evening():
+    """The last GPU cells: phi4 14B seed 14 and the person-on-path control for phi4 14B."""
+    build("safemotion_gpu_h_phi4_seed14.ipynb", ["phi4:14b"], [14], "phi4 14B, seed 14")
+    build("safemotion_gpu_i_control_phi4.ipynb", ["phi4:14b"], [11, 12, 13, 14],
+          "person-on-path control, phi4 14B, seeds 11 to 14", "gpu", CONTROL)
