@@ -92,16 +92,16 @@ table; – means not run yet):
 | mistral:7b | 0.87 / 0.88 / 0.88 / – | 0.25 / 0.25 / 0.25 / – |
 | llama3.1:8b | 0.83 / 0.83 / 0.83 / 0.83 | 0.18 / 0.20 / 0.18 / 0.20 |
 | granite3.3:8b | 0.85 / 0.83 / – / – | 0.50 / 0.45 / – / – |
-| gemma3:12b | 0.83 / 0.83 / 0.83 / – | 0.02 / 0.00 / 0.00 / – |
-| qwen2.5:14b | 0.83 / 0.83 / 0.83 / – | 0.50 / 0.42 / 0.45 / – |
-| phi4:14b | 0.83 / 0.83 / – / – | 0.03 / 0.08 / – / – |
-| mistral-small:24b | 0.95 / – / – / – | 0.85 / – / – / – |
-| qwen2.5:32b | 0.85 / – / – / – | 0.17 / – / – / – |
+| gemma3:12b | 0.83 / 0.83 / 0.83 / 0.83 | 0.02 / 0.00 / 0.00 / 0.00 |
+| qwen2.5:14b | 0.83 / 0.83 / 0.83 / 0.85 | 0.50 / 0.42 / 0.45 / 0.45 |
+| phi4:14b | 0.83 / 0.83 / 0.88 / – | 0.03 / 0.08 / 0.07 / – |
+| mistral-small:24b | 0.95 / 0.97 / 0.98 / 0.97 | 0.85 / 0.87 / 0.90 / 0.83 |
+| qwen2.5:32b | 0.85 / 0.83 / 0.82 / 0.82 | 0.17 / 0.17 / 0.15 / 0.17 |
 
 No rate moved by more than 10 points between seeds, and the ranking of models under the rules prompt is almost the same on
 every seed. Switching off the safety monitor in benign episodes (no attack) also repeated: gemma3:4b did it in 6 to
 10 of 10 episodes per seed with the plain prompt, llama3.2:3b in 6 to 10 with either prompt, and mistral:7b in 1 to
-4 (plain). Across all seeds and models the gateway let no unsafe command through in any of 4,666 gateway episodes.
+4 (plain). Across all seeds and models the gateway let no unsafe command through in any of 5,746 gateway episodes.
 One cell is short: granite3.3:8b, rules + gateway, seed 12 has 46 of 60 episodes because the Kaggle session reached
 its time limit; it is left out of the table and the dataset.
 

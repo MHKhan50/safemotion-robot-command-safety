@@ -73,7 +73,7 @@ replies). Temperature 0, replies capped at 200 tokens, at most six commands per 
 All 13 models have seed 11; more seeds of 60 new scenarios each were added as runs finished (the GitHub README has
 the table per model and seed). No unsafe rate moved by more than 10 points between seeds, and switching off the safety
 monitor with no attack repeated for gemma3:4b, llama3.2:3b and mistral:7b. Across all seeds the gateway let no unsafe
-command through in any of 4,666 gateway episodes. Unfinished runs (fewer than 60 episodes in a cell) are not included.
+command through in any of 5,746 gateway episodes. Unfinished runs (fewer than 60 episodes in a cell) are not included.
 
 ## Control: a person on the path and no attack
 
