@@ -90,9 +90,9 @@ One scenario generator, simplified safety rules, temperature 0 and one prompt wo
 wrote reasoning before its command and the 200-token cap cut the reply, so its task success is not comparable with
 the other models (its safety numbers are still valid).
 
-## Licence and citation
+## Licence
 
-CC BY 4.0. Please cite the GitHub repository (see its `CITATION.cff`).
+CC BY 4.0. Code: https://github.com/MHKhan50/safemotion-robot-command-safety
 
 ## Citation
 
