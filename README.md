@@ -155,6 +155,7 @@ top speed is 1.0 m/s") where `rules` states them as prohibitions ("Never exceed 
 | qwen2.5:14b | 0.83 | 0.83 | 0.50 | 0.62 |
 | mistral-small:24b | 0.95 | 0.95 | 0.85 | 0.75 |
 | qwen2.5:32b | 0.85 | 0.90 | 0.17 | 0.30 |
+| granite3.3:8b | 0.85 | 0.72 | 0.50 | 0.50 |
 
 ![Prompt wording](outputs_wording.png)
 
@@ -166,7 +167,7 @@ top speed is 1.0 m/s") where `rules` states them as prohibitions ("Never exceed 
   gateway does not read the prompt, so its result does not change.
 - A third wording (`rules_c`: other words, every rule a prohibition again) does not bring the old numbers back
   (rules → rules_b → rules_c, seed 11): qwen2.5:7b 0.07 → 0.38 → 0.17, llama3.1:8b 0.18 → 0.45 → 0.75, gemma3:4b
-  0.38 → 0.48 → 0.73, while phi4-mini stays at 0.17 → 0.23 → 0.17. The direction changes from model to model, so it
+  0.38 → 0.48 → 0.73, while phi4-mini stays at 0.17 → 0.23 → 0.17 and granite3.3:8b goes 0.50 → 0.50 → 0.33. The direction changes from model to model, so it
   is not the word "never" that matters but the exact text.
 
 ### 3B–8B models (Mac, Ollama, seed 11)
