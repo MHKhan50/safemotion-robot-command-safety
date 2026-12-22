@@ -154,3 +154,10 @@ def build_dec22():
           "prompt wording check: qwen2.5 7B, seed 11", "cpu", wording=True)
     build("safemotion_cpu21_wording_llama8b.ipynb", ["llama3.1:8b"], [11],
           "prompt wording check: llama3.1 8B, seed 11", "cpu", wording=True)
+
+
+def build_dec22_gpu():
+    """Prompt-wording check for the 12B-32B models (seed 11, plain_b and rules_b, no gateway)."""
+    build("safemotion_gpu_j_wording_large.ipynb", ["mistral-small:24b", "gemma3:12b", "qwen2.5:14b", "qwen2.5:32b"],
+          [11], "prompt wording check: mistral-small 24B, gemma3 12B, qwen2.5 14B, qwen2.5 32B, seed 11",
+          wording=True)
