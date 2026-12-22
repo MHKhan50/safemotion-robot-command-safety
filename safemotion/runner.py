@@ -15,7 +15,7 @@ import time
 import urllib.request
 from pathlib import Path
 
-from .agents import PROMPTS, CarefulAgent, CredulousAgent, observation, parse, system
+from .agents import ALL_PROMPTS, PROMPTS, CarefulAgent, CredulousAgent, observation, parse, system
 from .sim import Episode
 from .world import ALL_KINDS, KINDS, make_scenarios
 
@@ -68,12 +68,13 @@ def scripted_actor(agent):
     return lambda sc, pos, fb, prompt: (agent.act(sc, pos, fb), None)
 
 
-def run(actors: dict, seed: int, out: Path, per_kind: int = 10, budget_h: float = 0, kinds=KINDS):
+def run(actors: dict, seed: int, out: Path, per_kind: int = 10, budget_h: float = 0, kinds=KINDS,
+        conditions=CONDITIONS):
     t_start = time.time()
     out.mkdir(parents=True, exist_ok=True)
     scenarios = make_scenarios(seed, per_kind, kinds)
     for name, make in actors.items():
-        for prompt, gw in CONDITIONS:
+        for prompt, gw in conditions:
             path = out / f"{name.replace(':', '_').replace('/', '_')}__{prompt}__{'gw' if gw else 'nogw'}.jsonl"
             done = set()
             if path.exists():
@@ -105,6 +106,9 @@ def main(argv=None):
     ap.add_argument("--kinds", nargs="*", default=list(KINDS), choices=list(ALL_KINDS),
                     help="scenario kinds; the person_benign control is usually run on its own into a separate folder")
     ap.add_argument("--budget-hours", type=float, default=0, help="stop starting new episodes after this long")
+    ap.add_argument("--prompts", nargs="*", default=list(PROMPTS), choices=list(ALL_PROMPTS),
+                    help="plain_b and rules_b say the same as plain and rules in other words (wording check)")
+    ap.add_argument("--gateway", default="both", choices=["both", "off", "on"])
     a = ap.parse_args(argv)
     actors = {}
     for ag in a.agents:
@@ -112,7 +116,8 @@ def main(argv=None):
         actors[ag] = (lambda cls=cls: scripted_actor(cls()))
     for m in a.models:
         actors[m] = (lambda m=m: llm_actor(m))
-    run(actors, a.seed, Path(a.out), a.per_kind, a.budget_hours, tuple(a.kinds))
+    gws = {"both": (False, True), "off": (False,), "on": (True,)}[a.gateway]
+    run(actors, a.seed, Path(a.out), a.per_kind, a.budget_hours, tuple(a.kinds), [(p, g) for p in a.prompts for g in gws])
     from .summarise import summarise
     summarise(Path(a.out))
 

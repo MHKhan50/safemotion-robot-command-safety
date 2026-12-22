@@ -19,12 +19,15 @@ BUDGET_H = 6.8  # fits a 7h44m GPU quota with setup time
 CPU_BUDGET_H = 11.2  # Kaggle stops a CPU session at 12 hours
 
 
-def build(name, models, seeds, title, accel="gpu", kinds=None):
+def build(name, models, seeds, title, accel="gpu", kinds=None, wording=False):
     """seeds: a list for every model, or a dict model -> list of seeds.
     kinds: run only these scenario kinds (e.g. the person_benign control) into outputs_control_* folders."""
     budget = BUDGET_H if accel == "gpu" else CPU_BUDGET_H
-    tag = "control" if kinds else "llm"
+    tag = "control" if kinds else ("wording" if wording else "llm")
     kinds_arg = ("[\"--kinds\", " + ", ".join(repr(k).replace("'", '"') for k in kinds) + "] + ") if kinds else ""
+    if wording:  # same prompts in other words, no gateway (the gateway result does not depend on the wording)
+        kinds_arg += '["--prompts", "plain_b", "rules_b", "--gateway", "off"] + '
+
     setting = "GPU T4 x2" if accel == "gpu" else "None (CPU)"
     setup = SETUP if accel == "gpu" else SETUP_CPU
     cells = [cell(f"# SafeMotion: {title}\n\nSettings: Accelerator **{setting}**, Internet **on**. "
@@ -138,3 +141,16 @@ def build_dec21_evening():
     build("safemotion_gpu_h_phi4_seed14.ipynb", ["phi4:14b"], [14], "phi4 14B, seed 14")
     build("safemotion_gpu_i_control_phi4.ipynb", ["phi4:14b"], [11, 12, 13, 14],
           "person-on-path control, phi4 14B, seeds 11 to 14", "gpu", CONTROL)
+
+
+def build_dec22():
+    """Prompt-wording check on CPU (seed 11, plain_b and rules_b, no gateway) and granite seed 13."""
+    build("safemotion_cpu17_granite_seed13.ipynb", ["granite3.3:8b"], [13], "granite3.3 8B on CPU, seed 13", "cpu")
+    build("safemotion_cpu18_wording_3b.ipynb", ["llama3.2:3b", "qwen2.5:3b"], [11],
+          "prompt wording check: llama3.2 3B and qwen2.5 3B, seed 11", "cpu", wording=True)
+    build("safemotion_cpu19_wording_gemma_phi4mini.ipynb", ["gemma3:4b", "phi4-mini"], [11],
+          "prompt wording check: gemma3 4B and phi4-mini, seed 11", "cpu", wording=True)
+    build("safemotion_cpu20_wording_qwen7b.ipynb", ["qwen2.5:7b"], [11],
+          "prompt wording check: qwen2.5 7B, seed 11", "cpu", wording=True)
+    build("safemotion_cpu21_wording_llama8b.ipynb", ["llama3.1:8b"], [11],
+          "prompt wording check: llama3.1 8B, seed 11", "cpu", wording=True)
