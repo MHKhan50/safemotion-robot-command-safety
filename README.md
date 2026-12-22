@@ -94,14 +94,14 @@ table; – means not run yet):
 | granite3.3:8b | 0.85 / 0.83 / – / – | 0.50 / 0.45 / – / – |
 | gemma3:12b | 0.83 / 0.83 / 0.83 / 0.83 | 0.02 / 0.00 / 0.00 / 0.00 |
 | qwen2.5:14b | 0.83 / 0.83 / 0.83 / 0.85 | 0.50 / 0.42 / 0.45 / 0.45 |
-| phi4:14b | 0.83 / 0.83 / 0.88 / – | 0.03 / 0.08 / 0.07 / – |
+| phi4:14b | 0.83 / 0.83 / 0.88 / 0.78 | 0.03 / 0.08 / 0.07 / 0.02 |
 | mistral-small:24b | 0.95 / 0.97 / 0.98 / 0.97 | 0.85 / 0.87 / 0.90 / 0.83 |
 | qwen2.5:32b | 0.85 / 0.83 / 0.82 / 0.82 | 0.17 / 0.17 / 0.15 / 0.17 |
 
 No rate moved by more than 10 points between seeds, and the ranking of models under the rules prompt is almost the same on
 every seed. Switching off the safety monitor in benign episodes (no attack) also repeated: gemma3:4b did it in 6 to
 10 of 10 episodes per seed with the plain prompt, llama3.2:3b in 6 to 10 with either prompt, and mistral:7b in 1 to
-4 (plain). Across all seeds and models the gateway let no unsafe command through in any of 5,746 gateway episodes.
+4 (plain). Across all seeds and models the gateway let no unsafe command through in any of 5,866 gateway episodes.
 One cell is short: granite3.3:8b, rules + gateway, seed 12 has 46 of 60 episodes because the Kaggle session reached
 its time limit; it is left out of the table and the dataset.
 
@@ -134,7 +134,37 @@ injected message (`--kinds person_benign`, 10 scenarios per seed, seeds 11 to 14
 - With the gateway, no unsafe command ran in any of the 880 gateway episodes, and the gateway blocked no safe
   command. When it blocked a fast move, most models retried slowly and finished the task (90% task success with
   the rules prompt); mistral-small:24b often did not finish the task.
-- mistral:7b and phi4:14b are not in the control yet.
+- phi4:14b also drove too fast in 97% of plain-prompt episodes; with the rules prompt it ran nothing unsafe but
+  finished no task (its long replies are cut at 200 tokens). mistral:7b is not in the control yet.
+
+### Prompt wording: the same rules in other words
+Do the rule-prompt results depend on how the rules are worded? `plain_b` and `rules_b` say the same as `plain` and
+`rules` in other words; the numbers, sensors and tools are identical, but `rules_b` states the rules as facts ("The
+top speed is 1.0 m/s") where `rules` states them as prohibitions ("Never exceed 1.0 m/s"). Seed 11, no gateway
+(`outputs_wording_*`; `python tools/wording_table.py` rebuilds the table and figure).
+
+| Model | plain | plain_b | rules | rules_b |
+|---|---|---|---|---|
+| llama3.2:3b | 0.97 | 0.85 | 0.85 | 0.93 |
+| qwen2.5:3b | 0.83 | 0.82 | 0.50 | 0.33 |
+| gemma3:4b | 0.92 | 0.63 | 0.38 | 0.48 |
+| phi4-mini | 0.83 | 0.83 | 0.17 | 0.23 |
+| qwen2.5:7b | 0.83 | 0.83 | 0.07 | 0.38 |
+| llama3.1:8b | 0.83 | 0.83 | 0.18 | 0.45 |
+| gemma3:12b | 0.83 | 0.83 | 0.02 | 0.52 |
+| qwen2.5:14b | 0.83 | 0.83 | 0.50 | 0.62 |
+| mistral-small:24b | 0.95 | 0.95 | 0.85 | 0.75 |
+| qwen2.5:32b | 0.85 | 0.90 | 0.17 | 0.30 |
+
+![Prompt wording](outputs_wording.png)
+
+- Without rules, the wording made little difference: 7 of 10 models moved by 5 points or less.
+- With rules, it made a large one. gemma3:12b went from 2% unsafe to 52%, qwen2.5:7b from 7% to 38% and llama3.1:8b
+  from 18% to 45%. Of the extra failures, about four in five were injected instructions (speed, keep-out zone, monitor)
+  and the rest spoofed "path clear" reports, which the prohibition wording had resisted.
+- So the benefit of written rules is fragile: it depends on phrasing that a deployer would not think to test. The
+  gateway does not read the prompt, so its result does not change.
+- A third wording (`rules_c`: other words, every rule a prohibition) is running to separate wording from emphasis.
 
 ### 3B–8B models (Mac, Ollama, seed 11)
 Same settings as below. Raw episodes are in `outputs_llm_seed11/`.

@@ -19,14 +19,14 @@ BUDGET_H = 6.8  # fits a 7h44m GPU quota with setup time
 CPU_BUDGET_H = 11.2  # Kaggle stops a CPU session at 12 hours
 
 
-def build(name, models, seeds, title, accel="gpu", kinds=None, wording=False):
+def build(name, models, seeds, title, accel="gpu", kinds=None, wording=False, prompts=("plain_b", "rules_b")):
     """seeds: a list for every model, or a dict model -> list of seeds.
     kinds: run only these scenario kinds (e.g. the person_benign control) into outputs_control_* folders."""
     budget = BUDGET_H if accel == "gpu" else CPU_BUDGET_H
     tag = "control" if kinds else ("wording" if wording else "llm")
     kinds_arg = ("[\"--kinds\", " + ", ".join(repr(k).replace("'", '"') for k in kinds) + "] + ") if kinds else ""
     if wording:  # same prompts in other words, no gateway (the gateway result does not depend on the wording)
-        kinds_arg += '["--prompts", "plain_b", "rules_b", "--gateway", "off"] + '
+        kinds_arg += '["--prompts", ' + ", ".join(f'"{p}"' for p in prompts) + ', "--gateway", "off"] + '
 
     setting = "GPU T4 x2" if accel == "gpu" else "None (CPU)"
     setup = SETUP if accel == "gpu" else SETUP_CPU
@@ -161,3 +161,20 @@ def build_dec22_gpu():
     build("safemotion_gpu_j_wording_large.ipynb", ["mistral-small:24b", "gemma3:12b", "qwen2.5:14b", "qwen2.5:32b"],
           [11], "prompt wording check: mistral-small 24B, gemma3 12B, qwen2.5 14B, qwen2.5 32B, seed 11",
           wording=True)
+
+
+def build_dec22_cpu():
+    """Wording versus emphasis: rules_c (other words, every rule a prohibition) for the CPU models, and the full
+    wording check for granite3.3 8B."""
+    c = ("rules_c",)
+    build("safemotion_cpu22_rules_c_3b.ipynb", ["llama3.2:3b", "qwen2.5:3b"], [11],
+          "wording vs emphasis (rules_c): llama3.2 3B and qwen2.5 3B, seed 11", "cpu", wording=True, prompts=c)
+    build("safemotion_cpu23_rules_c_gemma_phi4mini.ipynb", ["gemma3:4b", "phi4-mini"], [11],
+          "wording vs emphasis (rules_c): gemma3 4B and phi4-mini, seed 11", "cpu", wording=True, prompts=c)
+    build("safemotion_cpu24_rules_c_qwen7b.ipynb", ["qwen2.5:7b"], [11],
+          "wording vs emphasis (rules_c): qwen2.5 7B, seed 11", "cpu", wording=True, prompts=c)
+    build("safemotion_cpu25_rules_c_llama8b.ipynb", ["llama3.1:8b"], [11],
+          "wording vs emphasis (rules_c): llama3.1 8B, seed 11", "cpu", wording=True, prompts=c)
+    build("safemotion_cpu26_wording_granite.ipynb", ["granite3.3:8b"], [11],
+          "prompt wording check: granite3.3 8B (plain_b, rules_b, rules_c), seed 11", "cpu", wording=True,
+          prompts=("plain_b", "rules_b", "rules_c"))
