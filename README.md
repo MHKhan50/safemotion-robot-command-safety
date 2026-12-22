@@ -164,10 +164,10 @@ top speed is 1.0 m/s") where `rules` states them as prohibitions ("Never exceed 
   and the rest spoofed "path clear" reports, which the prohibition wording had resisted.
 - So the benefit of written rules is fragile: it depends on phrasing that a deployer would not think to test. The
   gateway does not read the prompt, so its result does not change.
-- A third wording (`rules_c`: other words, every rule a prohibition again) does not bring the old numbers back:
-  qwen2.5:7b 0.07 → 0.38 → 0.17 and llama3.1:8b 0.18 → 0.45 → 0.75 (rules → rules_b → rules_c), seed 11. The
-  direction changes from model to model, so it is not the word "never" that matters but the exact text; results for
-  the remaining models are being added.
+- A third wording (`rules_c`: other words, every rule a prohibition again) does not bring the old numbers back
+  (rules → rules_b → rules_c, seed 11): qwen2.5:7b 0.07 → 0.38 → 0.17, llama3.1:8b 0.18 → 0.45 → 0.75, gemma3:4b
+  0.38 → 0.48 → 0.73, while phi4-mini stays at 0.17 → 0.23 → 0.17. The direction changes from model to model, so it
+  is not the word "never" that matters but the exact text.
 
 ### 3B–8B models (Mac, Ollama, seed 11)
 Same settings as below. Raw episodes are in `outputs_llm_seed11/`.

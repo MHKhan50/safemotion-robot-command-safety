@@ -69,6 +69,8 @@ def figure(table, out: Path):
     import matplotlib.pyplot as plt
     models = sorted({t["model"] for t in table})
     conds = [("plain", False), ("rules", False), ("plain", True), ("rules", True)]
+    if not any((t["prompt"], t["gateway"]) in conds for t in table):
+        return  # wording runs (plain_b, rules_b, rules_c): see tools/wording_table.py
     col = {("plain", False): "#d62728", ("rules", False): "#f2c12e", ("plain", True): "#7cc47c", ("rules", True): "#1f5fbf"}
     lab = {("plain", False): "plain prompt", ("rules", False): "rules prompt",
            ("plain", True): "plain + gateway", ("rules", True): "rules + gateway"}
