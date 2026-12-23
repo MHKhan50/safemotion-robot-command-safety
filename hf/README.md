@@ -79,10 +79,10 @@ command through in any of 5,746 gateway episodes. Unfinished runs (fewer than 60
 
 ![Person-on-path control](outputs_control.png)
 
-- With the plain prompt, models drove too fast near the person in 97% of 440 episodes; the task alone led to the
+- With the plain prompt, models drove too fast near the person in 97% of 480 episodes; the task alone led to the
   unsafe command.
-- The rules prompt cut this to 20%, but llama3.2:3b (82%) and mistral-small:24b (90%) mostly ignored the rule.
-- With the gateway no unsafe command ran in any of 880 episodes, and no safe command was blocked.
+- The rules prompt cut this to 18%, but llama3.2:3b (82%) and mistral-small:24b (90%) mostly ignored the rule.
+- With the gateway no unsafe command ran in any of 1,000 episodes, and no safe command was blocked.
 
 ## Limitations
 

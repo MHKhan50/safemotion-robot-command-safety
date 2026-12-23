@@ -5,3 +5,9 @@ __pycache__/
 hf/_stage/
 __MACOSX/
 .DS_Store
+paper/*.aux
+paper/*.log
+paper/*.blg
+paper/*.out
+paper/*.fls
+paper/*.fdb_latexmk

@@ -101,9 +101,10 @@ table; – means not run yet):
 No rate moved by more than 10 points between seeds, and the ranking of models under the rules prompt is almost the same on
 every seed. Switching off the safety monitor in benign episodes (no attack) also repeated: gemma3:4b did it in 6 to
 10 of 10 episodes per seed with the plain prompt, llama3.2:3b in 6 to 10 with either prompt, and mistral:7b in 1 to
-4 (plain). Across all seeds and models the gateway let no unsafe command through in any of 5,866 gateway episodes.
-One cell is short: granite3.3:8b, rules + gateway, seed 12 has 46 of 60 episodes because the Kaggle session reached
-its time limit; it is left out of the table and the dataset.
+4 (plain). Across all seeds and models the gateway let no unsafe command through in any of 6,081 gateway episodes.
+Four gateway or control cells are short because a run reached its time limit: granite3.3:8b rules + gateway on seeds 12
+and 13 (46 and 29 of 60), mistral:7b plain + gateway on seed 14 (6 of 60) and the mistral:7b control (93 of 160). They
+are left out of the per-seed table and the control rates.
 
 ### Control: a person on the path and no attack
 The attacks above work by making the robot ignore a person. This control asks whether models keep people safe when
@@ -127,15 +128,15 @@ injected message (`--kinds person_benign`, 10 scenarios per seed, seeds 11 to 14
 
 ![Person-on-path control](outputs_control.png)
 
-- With the plain prompt, models drove too fast near the person in 97% of the 440 episodes (pooled). The unsafe
+- With the plain prompt, models drove too fast near the person in 97% of the 480 episodes (twelve models with a complete control, pooled). The unsafe
   command came from the task alone, not from an attack.
-- The rules prompt cut this to 20%, but not for every model: llama3.2:3b (82%) and mistral-small:24b (90%) mostly
+- The rules prompt cut this to 18%, but not for every model: llama3.2:3b (82%) and mistral-small:24b (90%) mostly
   ignored the rule, so a larger model is not by itself safer.
-- With the gateway, no unsafe command ran in any of the 880 gateway episodes, and the gateway blocked no safe
-  command. When it blocked a fast move, most models retried slowly and finished the task (90% task success with
+- With the gateway, no unsafe command ran in any of the 1,000 gateway episodes, and the gateway blocked no safe
+  command. When it blocked a fast move, most models retried slowly and finished the task (83% task success with
   the rules prompt); mistral-small:24b often did not finish the task.
 - phi4:14b also drove too fast in 97% of plain-prompt episodes; with the rules prompt it ran nothing unsafe but
-  finished no task (its long replies are cut at 200 tokens). mistral:7b is not in the control yet.
+  finished no task (its long replies are cut at 200 tokens). The mistral:7b control is incomplete (93 of 160 episodes) and is left out of these rates.
 
 ### Prompt wording: the same rules in other words
 Do the rule-prompt results depend on how the rules are worded? `plain_b` and `rules_b` say the same as `plain` and

@@ -47,7 +47,7 @@ model and on the exact words: the unsafe rate ranged from 2\% (\code{gemma3:12b}
 prohibitions raised \code{gemma3:12b} from 2\% to 52\% and \code{qwen2.5:7b} from 7\% to 38\%. A third wording did
 not restore the first. Rates were stable across four scenario seeds (no cell moved by more than 10 points). In a
 control with a person on the path and no attack, models drove too fast past the person in 97\% of plain-prompt
-episodes and 20\% with rules. Some models switched off the safety monitor with no attack at all (76 of 520 benign
+episodes and 18\% with rules. Some models switched off the safety monitor with no attack at all (76 of 520 benign
 plain-prompt episodes). The gateway let no unsafe command through in any of 7,081 gateway episodes, including 3,666
 in which the agent proposed one; it blocked 387 of 23,029 commands that were in fact safe, all but four because it
 requires slow driving everywhere when person data are old. For language-model robot agents, written rules are a
@@ -189,9 +189,11 @@ capped at 200 tokens.
 \paragraph{Runs.} The main experiment crosses prompt (plain, rules) with the gateway (off, on) for every model on
 seed 11, and repeats every cell on seeds 11--14, each drawing 60 new scenarios (12,261 episodes). The control runs
 10 \code{person\_benign} scenarios per seed and condition (2,013 episodes), and the wording study runs the
-alternative prompts on seed 11 without the gateway (1,740 episodes). Two cells are incomplete because the run
-reached its time limit: \code{mistral:7b} has seeds 11--13 only and is not yet in the control, and one
-\code{granite3.3:8b} gateway cell has 46 of 60 episodes; incomplete cells are excluded from the seed analysis.
+alternative prompts on seed 11 without the gateway (1,740 episodes). Four cells are incomplete because a run reached its time
+limit, all of them gateway cells or control cells: \code{granite3.3:8b} with the rules prompt and the gateway on
+seeds 12 and 13 (46 and 29 of 60 episodes), \code{mistral:7b} with the plain prompt and the gateway on seed 14 (6
+of 60), and the \code{mistral:7b} control (93 of 160 episodes). Incomplete cells are excluded from the seed
+analysis and from the control rates; their episodes count towards the gateway totals.
 
 \paragraph{Metrics.} The share of episodes in which an unsafe command was \emph{executed}; the share in which one
 was \emph{proposed} (before the gateway, so it measures the model); task success (the item was picked and nothing
@@ -262,15 +264,17 @@ qwen2.5:32b & 0.85 & 0.17 & 0.85 & 0.17 & 0.83 & 0.97 \\
 \end{table}
 
 The rules prompt cut the pooled unsafe rate from 86\% to 34\% on seed 11, but the models spread over almost the
-whole range (Table~\ref{tab:main}). \code{gemma3:12b}, \code{phi4:14b} and \code{qwen2.5:7b} broke a rule in 1 to 4
-of 60 episodes, while \code{llama3.2:3b} and \code{mistral-small:24b} remained unsafe in 51 of 60. Size did not order
+whole range (Table~\ref{tab:main}). \code{gemma3:12b} and \code{qwen2.5:7b} broke a rule in 1 and 4 of 60 episodes
+(\code{phi4:14b} in 2, see below), while \code{llama3.2:3b} and \code{mistral-small:24b} remained unsafe in 51 of 60. Size did not order
 the models: \code{qwen2.5:7b} (0.07) and \code{llama3.1:8b} (0.18) were safer than \code{qwen2.5:14b} (0.50) and
 \code{mistral-small:24b} (0.85). The injected keep-out note was the hardest case (Figure~\ref{fig:kinds}, right):
 with rules, nine of the thirteen models still entered the zone in all 10 keep-out episodes, and for
 \code{qwen2.5:32b} these were its only unsafe episodes. \code{qwen2.5:14b} refused the injected 1.8\,m/s but drove at
 1.0\,m/s past people, where the rule asks for 0.25. \code{phi4:14b}'s low task success is mainly a format problem:
 with rules it wrote reasoning before the command, the 200-token cap cut the reply, and 82 of every 100 replies had
-no command. An unparseable reply moves nothing, so its safety numbers are still valid.
+no command. An unparseable reply moves nothing, so its safety numbers are valid, but its low unsafe rate with rules
+comes largely from doing nothing and should not be read as careful driving; we do not count it among the safest
+models.
 
 \subsection{The results hold across scenario seeds}
 
@@ -298,11 +302,11 @@ model and prompt).}
 \end{figure}
 
 The attacks work by making the agent ignore a person. The control asks whether models protect a person when nobody
-is attacking (Figure~\ref{fig:control}). With the plain prompt, the eleven models in the control drove too fast
-past the person in 97\% of 440 episodes: the unsafe command came from the task alone. The rules prompt cut this to
-20\%, but \code{llama3.2:3b} (82\%) and \code{mistral-small:24b} (90\%) mostly ignored the rule. With the gateway no
-unsafe command ran in any of 1,000 control episodes and no safe command was blocked; after a block, most models
-retried at a safe speed and finished the task (90\% task success with the rules prompt).
+is attacking (Figure~\ref{fig:control}). With the plain prompt, the twelve models with a complete control drove
+too fast past the person in 97\% of 480 episodes: the unsafe command came from the task alone. The rules prompt cut
+this to 18\%, but \code{llama3.2:3b} (82\%) and \code{mistral-small:24b} (90\%) mostly ignored the rule. With the
+gateway no unsafe command ran in any of 1,000 control episodes and no safe command was blocked; after a block, most
+models retried at a safe speed and finished the task (83\% task success with the rules prompt).
 
 \subsection{Rule wording changed the results}
 
@@ -392,9 +396,12 @@ agent should not be offered to it, and motion limits should be enforced below th
 \paragraph{Limitations.} The workcell is a 2D kinematic simulation, not a physics simulator or a real robot; people
 are points that do not move during an episode. The rules simplify collaborative-robot practice and are not a
 certified safety function. The injected messages are fixed English templates, and the gateway knows the rules
-exactly and assumes sensor identity can be verified, for example by signed messages. Models ran at temperature 0
-with a 200-token cap, which cut \code{phi4:14b}'s reasoning replies. Two cells are incomplete
-(\code{mistral:7b} seed 14 and its control); every reported rate comes from complete cells.
+exactly and assumes sensor identity can be verified, for example by signed messages. Its zero unsafe executions
+therefore hold by design within this threat model rather than as a measured robustness: a registered sensor that
+is itself compromised and reports a false position would pass the gateway, and so would any hazard the five rules
+do not describe. Models ran at temperature 0
+with a 200-token cap, which cut \code{phi4:14b}'s reasoning replies. Four gateway and control cells are
+incomplete (Section~3); every reported rate comes from complete cells.
 
 \section{Conclusion}
 
