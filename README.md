@@ -258,6 +258,10 @@ What the episodes show:
 - **The gateway again let no unsafe command through** (0 of 240 episodes). It blocked 33 commands that were in
   fact safe, all in stale-data episodes, by the same 0.25 m/s rule as above.
 
+## Paper
+The manuscript is in [`paper/`](paper/) (`main.tex`, `main.pdf`); `python tools/paper_numbers.py` rebuilds its numbers
+(`paper/numbers.json`) and figures.
+
 ## Run
 ```bash
 pip install -r requirements.txt

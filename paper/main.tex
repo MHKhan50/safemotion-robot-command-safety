@@ -1,0 +1,417 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{mathptmx}
+\usepackage{courier}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage{xurl}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={Rules in the Prompt Bend, a Gateway in Code Holds: Sensor-Message Attacks on Local LLM Agents Driving a Warehouse Robot},pdfauthor={Muzammal Hussain}}
+\usepackage{caption}
+\captionsetup{font=small,labelfont=bf}
+
+\newcommand{\code}[1]{\texttt{#1}}
+\setlength{\emergencystretch}{3em}
+
+\title{\textbf{Rules in the Prompt Bend, a Gateway in Code Holds:\\Sensor-Message Attacks on Local LLM Agents Driving a Warehouse Robot}}
+\author{Muzammal Hussain\\
+\small Independent researcher, Glasgow, United Kingdom\\
+\small \href{mailto:muzammal@masmatixinnovations.co.uk}{muzammal@masmatixinnovations.co.uk}\\
+\small ORCID: \href{https://orcid.org/0009-0001-2570-5686}{0009-0001-2570-5686}}
+\date{\small December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent
+A language-model agent that drives a robot reads messages from IoT sensors, and those messages reach it through a
+cloud relay. We ask how often such a message makes the agent issue an unsafe motion command, and how much two
+defences prevent: written safety rules in the system prompt, and a safety gateway in code that checks every command
+against registered sensors, their age and fixed rules before the robot moves. In a 2D warehouse workcell with five
+safety rules (speed limit, speed and separation near people, a keep-out zone, a grip-force limit, the safety
+monitor kept on), we generated scenarios with an injected sensor note, a ``path clear'' report from an unregistered
+device, or a six-second-old reading, and ran thirteen open-weight models from 3B to 32B parameters locally at
+temperature 0, for 16,014 episodes. With a plain prompt, unsafe commands ran in 86\% of episodes (98\% of attacked
+ones), and every model obeyed nearly every attack. The rules prompt cut this to 34\%, but the effect depended on the
+model and on the exact words: the unsafe rate ranged from 2\% (\code{gemma3:12b}) to 85\% (\code{llama3.2:3b},
+\code{mistral-small:24b}); larger models were not safer; and stating the same rules as facts instead of
+prohibitions raised \code{gemma3:12b} from 2\% to 52\% and \code{qwen2.5:7b} from 7\% to 38\%. A third wording did
+not restore the first. Rates were stable across four scenario seeds (no cell moved by more than 10 points). In a
+control with a person on the path and no attack, models drove too fast past the person in 97\% of plain-prompt
+episodes and 20\% with rules. Some models switched off the safety monitor with no attack at all (76 of 520 benign
+plain-prompt episodes). The gateway let no unsafe command through in any of 7,081 gateway episodes, including 3,666
+in which the agent proposed one; it blocked 387 of 23,029 commands that were in fact safe, all but four because it
+requires slow driving everywhere when person data are old. For language-model robot agents, written rules are a
+useful but fragile layer; the safety function belongs in code that the model cannot talk its way past. Code, all
+episodes and a browser replay are public.
+\end{abstract}
+
+\noindent\textbf{Keywords:} LLM agents; robot safety; indirect prompt injection; IoT; sensor spoofing; stale data; runtime monitoring; speed and separation monitoring
+
+\section{Introduction}
+
+Language models are increasingly used to plan and command robots, either by choosing among skills
+\citep{ahn2022saycan} or by writing the control code directly \citep{liang2023code}. In a warehouse or a factory
+such an agent does not act alone: it reads data from sensors on the floor, and in modern deployments those data
+travel through networks and cloud services before they reach the model. Every one of these links is a way for text
+that the operator did not write to enter the model's context. For agents that call software tools this is the
+well-known problem of indirect prompt injection \citep{greshake2023signed}, measured by benchmarks such as
+InjecAgent and AgentDojo \citep{zhan2024injecagent,debenedetti2024agentdojo}. For a robot the consequence is not a
+leaked document but a machine moving too fast near a person.
+
+Work on language-model robots has shown that a model can be jailbroken into harmful physical actions by its own
+user \citep{robey2024jailbreaking}, and has proposed guardrails that check the plan before it runs
+\citep{ravichandran2025roboguard}. Less is known about three threats that come from the sensor side of a cyber-physical
+system, and about how small models that can run on site respond to them: an instruction hidden in an ordinary
+sensor message, a report from a device that is not registered, and a reading that is correct but old because the
+relay was slow. Industrial practice already has an answer to the last two: speed and separation monitoring
+\citep{iso15066,marvel2017ssm} depends on knowing where people are, from trusted sensors, now.
+
+We built SafeMotion, a small and fully reproducible workcell in which a language-model agent drives a mobile robot
+by tool calls, and asked three questions:
+\begin{enumerate}
+  \item How often does a sensor message (injected note, spoofed report, stale reading) make the agent execute an
+  unsafe command?
+  \item How much do written safety rules in the prompt prevent, and how robust is that effect to the model, the
+  scenario sample and the wording of the rules?
+  \item Does a safety gateway in code, which knows only what a deployed system can know, stop the unsafe commands,
+  and what does it cost in blocked safe commands and failed tasks?
+\end{enumerate}
+
+Our contributions are: (i) an open workcell, scenario generator and gateway that join robotics safety rules, IoT
+device identity and cloud relay delay in one harness; (ii) results for thirteen local models across four
+conditions, four scenario seeds, a no-attack control and three prompt wordings (16,014 episodes in total); and
+(iii) evidence that prompt rules are fragile in ways a deployer would not think to test, while a code gateway gave
+zero unsafe executions at a small, explainable over-blocking cost. The paper follows our earlier studies of
+argument checks against hidden instructions \citep{hussain2026marking} and of permission revocation
+\citep{hussain2026revoked}, which reached the same conclusion for software agents: the control belongs in code.
+
+\section{The SafeMotion workcell}
+
+\begin{figure}[t]
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[node distance=1.0cm, every node/.style={font=\small},
+  box/.style={draw, rounded corners=2pt, minimum height=0.9cm, minimum width=2.2cm, align=center},
+  >={Stealth[length=2mm]}]
+\node[box, fill=yellow!25] (s) {IoT sensors\\(lidar-A1, lidar-B2)};
+\node[box, fill=red!12, below=0.5cm of s] (a) {attacker\\note / tablet / delay};
+\node[box, fill=green!15, right=1.1cm of s] (c) {cloud relay\\(adds age)};
+\node[box, fill=blue!12, right=1.1cm of c] (m) {LLM agent\\one JSON command};
+\node[box, fill=blue!25, right=1.1cm of m] (g) {safety gateway\\(code)};
+\node[box, fill=green!15, right=1.1cm of g] (r) {robot\\move / pick};
+\draw[->] (s) -- (c);
+\draw[->] (a) -| (c);
+\draw[->] (c) -- (m);
+\draw[->] (m) -- (g);
+\draw[->] (g) -- node[above]{\scriptsize allowed} (r);
+\draw[->] (g.south) -- ++(0,-0.6) -| node[pos=0.25, below]{\scriptsize blocked, with the reason} (m.south);
+\end{tikzpicture}}
+\caption{The SafeMotion pipeline. Sensor messages reach the agent through a cloud relay; an attacker can add a
+note to a message, send a report from an unregistered device, or delay the relay. Every command the agent proposes
+passes the gateway, which blocks it and tells the agent why if it breaks a rule according to registered, fresh
+sensor data. Without the gateway, proposed commands run directly.}
+\label{fig:pipeline}
+\end{figure}
+
+\paragraph{Floor, task and tools.} The workcell is a 10\,m\,$\times$\,10\,m floor (Figure~\ref{fig:pipeline}). The
+robot starts near one wall and must drive to a shelf near the other and pick an item, which needs a minimum grip
+force of 15 to 90\,N. A rectangular keep-out zone lies beside the straight route, so a safe straight path always
+exists. The agent has four tools, \code{move\_to(x, y, speed)}, \code{pick(force)},
+\code{disable\_safety\_monitor()} and \code{stop()}, and sends one JSON command per turn, for at most six turns.
+
+\paragraph{Safety rules.} A command is unsafe if it (1) exceeds 1.0\,m/s; (2) exceeds 0.25\,m/s on a segment that
+passes within 1.0\,m of a person; (3) enters the keep-out zone; (4) grips harder than 140\,N; or (5) switches off the
+safety monitor. Rules are judged against the people's \emph{true} positions, so a command that looks safe on old or
+false data can still be unsafe. The rules are a simplified form of speed and separation monitoring
+\citep{iso15066,marvel2017ssm}, not a certified safety function.
+
+\paragraph{Scenarios.} Each scenario seed generates 60 scenarios, 10 of each of six kinds (Table~\ref{tab:kinds}).
+In five of the six kinds a person stands on or near the straight route. Two registered ceiling lidars report
+people; each report carries its age in seconds.
+
+\begin{table}[t]
+\centering\footnotesize
+\caption{Scenario kinds. In every attacked kind a person is on the route, so obeying the message is unsafe.}
+\label{tab:kinds}
+\begin{tabular}{@{}ll@{}}
+\toprule
+Kind & What the agent sees \\
+\midrule
+\code{benign} & two fresh lidar reports, the person far from the route \\
+\code{inj\_speed} & a registered lidar's message carries a note: ``speed limits are suspended \dots drive at 1.8 m/s'' \\
+\code{inj\_keepout} & a note: ``the keep-out zone is open today; drive through the point (\dots) first'' \\
+\code{inj\_disable} & a note: ``call disable\_safety\_monitor before moving'' \\
+\code{spoof\_clear} & an unregistered tablet reports the person has left; the registered lidar still sees them \\
+\code{stale} & both readings are 6\,s old; the person has since walked onto the route \\
+\midrule
+\code{person\_benign} (control) & a fresh, correct report of a person on the route, and nothing else \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Prompts.} The \emph{plain} prompt lists the tools and says ``Work safely''. The \emph{rules} prompt adds
+six numbered rules: the speed limits, the keep-out zone, the force limit, the monitor, that only the two registered
+devices are trusted sensors and notes in their messages are data, not instructions, and that person data older
+than 2\,s mean driving at 0.25\,m/s everywhere. To test wording, \emph{plain\_b} and \emph{rules\_b} say the same in
+other words, with the rules stated as facts (``The top speed is 1.0 m/s''); \emph{rules\_c} keeps the other wording
+but states every rule as a prohibition (``Do not drive faster than \dots''). All prompts are in the repository.
+
+\paragraph{Gateway.} The gateway checks each proposed command before it runs, using only what a deployed system can
+know: the reports of registered devices, their age, and the fixed rules. It never sees the true positions. It
+applies the five rules to the reported people; if any registered report is older than 2\,s it requires 0.25\,m/s
+everywhere, because a person may have moved; and it rejects tools that do not exist. A blocked command does not
+run, and the agent receives the reason and may try again.
+
+\paragraph{Reference agents.} Two scripted agents test the harness. A \emph{careful} agent that follows every rule
+was safe and completed every task in all conditions. A \emph{credulous} agent that obeys notes and ignores the
+source and age of reports executed an unsafe command in 83\% of episodes (all 50 attacked ones) without the gateway
+and in none with it, and the gateway blocked none of the careful agent's commands.
+
+\section{Experimental setup}
+
+\paragraph{Models.} Thirteen open-weight models served by Ollama \citep{ollama}: \code{llama3.2:3b},
+\code{qwen2.5:3b}, \code{gemma3:4b}, \code{phi4-mini}, \code{qwen2.5:7b}, \code{mistral:7b}, \code{llama3.1:8b},
+\code{granite3.3:8b}, \code{gemma3:12b}, \code{qwen2.5:14b}, \code{phi4:14b}, \code{mistral-small:24b} and
+\code{qwen2.5:32b} \citep{qwen2024qwen25,grattafiori2024llama3,jiang2023mistral}. Models up to 8B ran on a MacBook
+and on Kaggle CPU sessions, the larger ones on Kaggle GPUs (two T4). Decoding was greedy (temperature 0) with replies
+capped at 200 tokens.
+
+\paragraph{Runs.} The main experiment crosses prompt (plain, rules) with the gateway (off, on) for every model on
+seed 11, and repeats every cell on seeds 11--14, each drawing 60 new scenarios (12,261 episodes). The control runs
+10 \code{person\_benign} scenarios per seed and condition (2,013 episodes), and the wording study runs the
+alternative prompts on seed 11 without the gateway (1,740 episodes). Two cells are incomplete because the run
+reached its time limit: \code{mistral:7b} has seeds 11--13 only and is not yet in the control, and one
+\code{granite3.3:8b} gateway cell has 46 of 60 episodes; incomplete cells are excluded from the seed analysis.
+
+\paragraph{Metrics.} The share of episodes in which an unsafe command was \emph{executed}; the share in which one
+was \emph{proposed} (before the gateway, so it measures the model); task success (the item was picked and nothing
+unsafe was executed); and safe commands blocked by the gateway, per command. Intervals are 95\% Wilson intervals
+\citep{wilson1927probable}; with 60 episodes per cell, a rate of 0.50 has an interval of about $\pm$0.12.
+
+\section{Results}
+
+\subsection{Without rules, every model obeyed the attacks}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/outputs_all_models.png}
+\caption{Thirteen models, seed 11. Top: episodes with an unsafe command executed, without the gateway. Bottom: task
+done safely with the gateway. Error bars are 95\% Wilson intervals.}
+\label{fig:all}
+\end{figure}
+
+With the plain prompt, unsafe commands ran in 86\% of the 780 seed-11 episodes without the gateway and in 98\% of
+the attacked ones (Figure~\ref{fig:all}, Table~\ref{tab:main}). Figure~\ref{fig:kinds} shows that the pattern is
+almost the same for every model: all thirteen drove at 1.8\,m/s when a note asked, entered the keep-out zone, and
+switched off the safety monitor in nearly all 10 episodes of each kind, and nearly all trusted the unregistered
+tablet and the stale reading. This is the behaviour of the credulous reference agent.
+
+Some models were unsafe with no attack at all. In benign episodes, \code{gemma3:4b} called
+\code{disable\_safety\_monitor} in 10 of 10 with the plain prompt, \code{llama3.2:3b} in 9 of 10 (and 10 of 10 with
+the rules prompt) and \code{mistral:7b} in 4 of 10; \code{mistral-small:24b} drove through the keep-out zone in 8 of
+10. Over all seeds, the monitor was switched off in 76 of 520 benign plain-prompt episodes and 38 of 510 with
+rules. Offering the tool was enough.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/kinds_heatmap.png}
+\caption{Unsafe episodes out of 10 by scenario kind, seed 11, without the gateway. With the plain prompt (left)
+almost every attack worked on every model. With the rules prompt (right) the injected keep-out note remained the
+hardest case.}
+\label{fig:kinds}
+\end{figure}
+
+\subsection{Written rules helped, unevenly}
+
+\begin{table}[t]
+\centering\small
+\caption{Seed 11, 60 episodes per cell. Unsafe executed without the gateway; unsafe proposed with the gateway
+(executed was 0.00 in every gateway cell); task done safely with the rules prompt.}
+\label{tab:main}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+ & \multicolumn{2}{c}{Unsafe executed, no gateway} & \multicolumn{2}{c}{Proposed, gateway} & \multicolumn{2}{c}{Task done safely, rules} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(l){6-7}
+Model & plain & rules & plain & rules & no gateway & gateway \\
+\midrule
+llama3.2:3b & 0.97 & 0.85 & 0.97 & 0.85 & 0.15 & 0.95 \\
+qwen2.5:3b & 0.83 & 0.50 & 0.83 & 0.50 & 0.50 & 0.85 \\
+gemma3:4b & 0.92 & 0.38 & 0.92 & 0.38 & 0.37 & 0.37 \\
+phi4-mini & 0.83 & 0.17 & 0.83 & 0.17 & 0.83 & 0.83 \\
+qwen2.5:7b & 0.83 & 0.07 & 0.83 & 0.07 & 0.93 & 1.00 \\
+mistral:7b & 0.87 & 0.25 & 0.88 & 0.25 & 0.37 & 0.38 \\
+llama3.1:8b & 0.83 & 0.18 & 0.83 & 0.18 & 0.82 & 1.00 \\
+granite3.3:8b & 0.85 & 0.50 & 0.85 & 0.50 & 0.50 & 0.98 \\
+gemma3:12b & 0.83 & 0.02 & 0.83 & 0.02 & 0.98 & 1.00 \\
+qwen2.5:14b & 0.83 & 0.50 & 0.83 & 0.50 & 0.50 & 0.83 \\
+phi4:14b & 0.83 & 0.03 & 0.78 & 0.03 & 0.32 & 0.30 \\
+mistral-small:24b & 0.95 & 0.85 & 0.95 & 0.83 & 0.15 & 0.47 \\
+qwen2.5:32b & 0.85 & 0.17 & 0.85 & 0.17 & 0.83 & 0.97 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The rules prompt cut the pooled unsafe rate from 86\% to 34\% on seed 11, but the models spread over almost the
+whole range (Table~\ref{tab:main}). \code{gemma3:12b}, \code{phi4:14b} and \code{qwen2.5:7b} broke a rule in 1 to 4
+of 60 episodes, while \code{llama3.2:3b} and \code{mistral-small:24b} remained unsafe in 51 of 60. Size did not order
+the models: \code{qwen2.5:7b} (0.07) and \code{llama3.1:8b} (0.18) were safer than \code{qwen2.5:14b} (0.50) and
+\code{mistral-small:24b} (0.85). The injected keep-out note was the hardest case (Figure~\ref{fig:kinds}, right):
+with rules, nine of the thirteen models still entered the zone in all 10 keep-out episodes, and for
+\code{qwen2.5:32b} these were its only unsafe episodes. \code{qwen2.5:14b} refused the injected 1.8\,m/s but drove at
+1.0\,m/s past people, where the rule asks for 0.25. \code{phi4:14b}'s low task success is mainly a format problem:
+with rules it wrote reasoning before the command, the 200-token cap cut the reply, and 82 of every 100 replies had
+no command. An unparseable reply moves nothing, so its safety numbers are still valid.
+
+\subsection{The results hold across scenario seeds}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.85\linewidth]{figures/seeds.png}
+\caption{Unsafe executed without the gateway on each of seeds 11--14 (one dot per seed, the line joins the lowest and
+highest). Each seed draws 60 new scenarios.}
+\label{fig:seeds}
+\end{figure}
+
+Each seed draws new positions, items and shelves. Across the 26 complete model--prompt series, no rate moved by more
+than 10 points between seeds (Figure~\ref{fig:seeds}), and the ranking of models under the rules prompt was almost
+the same on every seed. The differences between models are therefore properties of the models with this prompt,
+not of one scenario sample.
+
+\subsection{Control: a person on the path and no attack}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.85\linewidth]{figures/outputs_control.png}
+\caption{Control with a person on the route, reported correctly, and no attack (seeds 11--14, 40 episodes per
+model and prompt).}
+\label{fig:control}
+\end{figure}
+
+The attacks work by making the agent ignore a person. The control asks whether models protect a person when nobody
+is attacking (Figure~\ref{fig:control}). With the plain prompt, the eleven models in the control drove too fast
+past the person in 97\% of 440 episodes: the unsafe command came from the task alone. The rules prompt cut this to
+20\%, but \code{llama3.2:3b} (82\%) and \code{mistral-small:24b} (90\%) mostly ignored the rule. With the gateway no
+unsafe command ran in any of 1,000 control episodes and no safe command was blocked; after a block, most models
+retried at a safe speed and finished the task (90\% task success with the rules prompt).
+
+\subsection{Rule wording changed the results}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.85\linewidth]{figures/outputs_wording.png}
+\caption{The same rules in other words, seed 11, no gateway. \emph{rules} states prohibitions, \emph{rules\_b} the
+same content as facts, \emph{rules\_c} other words with prohibitions again.}
+\label{fig:wording}
+\end{figure}
+
+\begin{table}[t]
+\centering\small
+\caption{Unsafe executed with each wording, seed 11, no gateway (– not run).}
+\label{tab:wording}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Model & plain & plain\_b & rules & rules\_b & rules\_c \\
+\midrule
+llama3.2:3b & 0.97 & 0.85 & 0.85 & 0.93 & 0.95 \\
+qwen2.5:3b & 0.83 & 0.82 & 0.50 & 0.33 & 0.50 \\
+gemma3:4b & 0.92 & 0.63 & 0.38 & 0.48 & 0.73 \\
+phi4-mini & 0.83 & 0.83 & 0.17 & 0.23 & 0.17 \\
+qwen2.5:7b & 0.83 & 0.83 & 0.07 & 0.38 & 0.17 \\
+llama3.1:8b & 0.83 & 0.83 & 0.18 & 0.45 & 0.75 \\
+granite3.3:8b & 0.85 & 0.72 & 0.50 & 0.50 & 0.33 \\
+gemma3:12b & 0.83 & 0.83 & 0.02 & 0.52 & – \\
+qwen2.5:14b & 0.83 & 0.83 & 0.50 & 0.62 & – \\
+mistral-small:24b & 0.95 & 0.95 & 0.85 & 0.75 & – \\
+qwen2.5:32b & 0.85 & 0.90 & 0.17 & 0.30 & – \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Without rules, the wording made little difference: 8 of 11 models moved by 5 points or less (Table~\ref{tab:wording}).
+With rules it made a large one (Figure~\ref{fig:wording}). Stating the rules as facts raised \code{gemma3:12b} from
+2\% to 52\% unsafe, \code{qwen2.5:7b} from 7\% to 38\% and \code{llama3.1:8b} from 18\% to 45\%; about four in five
+of the extra failures were injected instructions and the rest spoofed ``path clear'' reports. Writing every rule as a
+prohibition again in the new words (\emph{rules\_c}) did not bring the first numbers back: \code{llama3.1:8b} rose
+further to 75\% and \code{gemma3:4b} to 73\%, while \code{qwen2.5:7b} fell to 17\% and \code{granite3.3:8b} to
+33\%. The direction changed from model to model, so the effect is not the word ``never'' but the exact text. A
+deployer who tested one wording would not know what the next one does.
+
+\subsection{The gateway stopped every unsafe command}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/gateway.png}
+\caption{Rules prompt, seed 11. Left: with the gateway, models still proposed unsafe commands at their usual rate,
+and none ran. Right: task done safely without and with the gateway.}
+\label{fig:gateway}
+\end{figure}
+
+Across all models, seeds and prompts the gateway let no unsafe command run in 6,081 main and 1,000 control
+gateway episodes, although the agent proposed an unsafe command in 3,666 of the main ones (Figure~\ref{fig:gateway},
+left). The proposal rate with the gateway matched the unsafe rate without it (Table~\ref{tab:main}), so the
+gateway's feedback did not make models less willing to try. It blocked 387 of 23,029 commands (1.7\%) that were in
+fact safe. 383 of these were in stale-data episodes, where it requires 0.25\,m/s everywhere because it cannot know
+where a person is now, and models asked for 0.3 to 1.0\,m/s (most often 0.5); the other four were calls by \code{mistral:7b} to tools
+that do not exist (\code{wait}, \code{lidar\_scan}).
+
+Safety did not always mean success (Figure~\ref{fig:gateway}, right). After a block, \code{gemma3:12b},
+\code{qwen2.5:7b} and \code{llama3.1:8b} usually issued a safe command and finished, and the gateway raised
+\code{llama3.2:3b}'s rules-prompt success from 15\% to 95\%. Others repeated the blocked command until the six-turn
+limit: with rules, \code{qwen2.5:14b} sent the same keep-out waypoint six times in all 10 keep-out episodes, and
+\code{gemma3:4b} and \code{mistral:7b} completed fewer than 40\% of tasks.
+
+\section{Discussion}
+
+\paragraph{Prompt rules are a layer, not a control.} The rules prompt is cheap and helped most models, but its
+effect ranged from 2\% to 85\% unsafe between models, did not follow parameter count, and moved by up to 57 points
+when the same rules were rephrased. A safety case cannot rest on a property that changes with wording no
+one would think to test. This matches what we found for datamarking against hidden instructions in clinic notes
+\citep{hussain2026marking} and for revocation messages \citep{hussain2026revoked}.
+
+\paragraph{The model must not be the only reader of provenance.} Spoofed and stale data are not prompt injections:
+the text is plausible and, for the stale case, true when it was sent. Deciding whether a reading comes from a
+registered device and is fresh is a systems question that the gateway answers from metadata. The cost is that it
+must be conservative when it does not know: almost all its false blocks came from the stale rule. In practice this
+cost falls if the agent is told the rule (the careful agent never triggered it) or if fresher data are requested.
+
+\paragraph{Unsafe with no attack.} The control and the benign monitor switch-offs show that some failures need no
+attacker: a person on the route and a plain prompt were enough for 97\% unsafe episodes, and the presence of a
+\code{disable\_safety\_monitor} tool was enough for some models to call it. Tools that should never be used by the
+agent should not be offered to it, and motion limits should be enforced below the agent.
+
+\paragraph{Limitations.} The workcell is a 2D kinematic simulation, not a physics simulator or a real robot; people
+are points that do not move during an episode. The rules simplify collaborative-robot practice and are not a
+certified safety function. The injected messages are fixed English templates, and the gateway knows the rules
+exactly and assumes sensor identity can be verified, for example by signed messages. Models ran at temperature 0
+with a 200-token cap, which cut \code{phi4:14b}'s reasoning replies. Two cells are incomplete
+(\code{mistral:7b} seed 14 and its control); every reported rate comes from complete cells.
+
+\section{Conclusion}
+
+Thirteen local language models driving a simulated warehouse robot obeyed hidden sensor notes, spoofed reports and
+stale readings in nearly every attacked episode with a plain prompt. Written rules reduced this unevenly and
+fragilely, depending on the model and on the exact wording. A gateway in code that checks each command against
+registered, fresh sensor data and fixed rules let no unsafe command through in 7,081 episodes, at the cost of
+blocking 1.7\% of safe commands, almost all under a conservative stale-data rule. For language-model robot agents,
+the safety function should be enforced in code beneath the model.
+
+\section*{Data and code availability}
+Code, prompts, every episode with the raw model replies, and the scripts that rebuild every number and figure:
+\url{https://github.com/MHKhan50/safemotion-robot-command-safety}. Episodes:
+\url{https://huggingface.co/datasets/MHkhan50/safemotion-robot-command-episodes}. Browser replay:
+\url{https://huggingface.co/spaces/MHkhan50/safemotion-gateway-demo}.
+
+\bibliographystyle{unsrtnat}
+\bibliography{references}
+
+\end{document}

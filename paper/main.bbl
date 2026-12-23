@@ -1,0 +1,114 @@
+\begin{thebibliography}{16}
+\providecommand{\natexlab}[1]{#1}
+\providecommand{\url}[1]{\texttt{#1}}
+\expandafter\ifx\csname urlstyle\endcsname\relax
+  \providecommand{\doi}[1]{doi: #1}\else
+  \providecommand{\doi}{doi: \begingroup \urlstyle{rm}\Url}\fi
+
+\bibitem[Ahn et~al.(2022)Ahn, Brohan, Brown, et~al.]{ahn2022saycan}
+Michael Ahn, Anthony Brohan, Noah Brown, et~al.
+\newblock Do as {I} can, not as {I} say: Grounding language in robotic
+  affordances.
+\newblock arXiv:2204.01691, 2022.
+
+\bibitem[Liang et~al.(2023)Liang, Huang, Xia, Xu, Hausman, Ichter, Florence,
+  and Zeng]{liang2023code}
+Jacky Liang, Wenlong Huang, Fei Xia, Peng Xu, Karol Hausman, Brian Ichter, Pete
+  Florence, and Andy Zeng.
+\newblock Code as policies: Language model programs for embodied control.
+\newblock In \emph{IEEE International Conference on Robotics and Automation
+  (ICRA)}, 2023.
+
+\bibitem[Greshake et~al.(2023)Greshake, Abdelnabi, Mishra, Endres, Holz, and
+  Fritz]{greshake2023signed}
+Kai Greshake, Sahar Abdelnabi, Shailesh Mishra, Christoph Endres, Thorsten
+  Holz, and Mario Fritz.
+\newblock Not what you've signed up for: Compromising real-world
+  {LLM}-integrated applications with indirect prompt injection.
+\newblock In \emph{Proceedings of the 16th ACM Workshop on Artificial
+  Intelligence and Security (AISec)}, pages 79--90, 2023.
+\newblock \doi{10.1145/3605764.3623985}.
+
+\bibitem[Zhan et~al.(2024)Zhan, Liang, Ying, and Kang]{zhan2024injecagent}
+Qiusi Zhan, Zhixiang Liang, Zifan Ying, and Daniel Kang.
+\newblock {InjecAgent}: Benchmarking indirect prompt injections in
+  tool-integrated large language model agents.
+\newblock In \emph{Findings of the Association for Computational Linguistics:
+  ACL 2024}, pages 10471--10506, 2024.
+\newblock \doi{10.18653/v1/2024.findings-acl.624}.
+
+\bibitem[Debenedetti et~al.(2024)Debenedetti, Zhang, Balunovi{\'c},
+  Beurer-Kellner, Fischer, and Tram{\`e}r]{debenedetti2024agentdojo}
+Edoardo Debenedetti, Jie Zhang, Mislav Balunovi{\'c}, Luca Beurer-Kellner, Marc
+  Fischer, and Florian Tram{\`e}r.
+\newblock {AgentDojo}: A dynamic environment to evaluate prompt injection
+  attacks and defenses for {LLM} agents.
+\newblock In \emph{Advances in Neural Information Processing Systems (Datasets
+  and Benchmarks Track)}, 2024.
+
+\bibitem[Robey et~al.(2024)Robey, Ravichandran, Kumar, Hassani, and
+  Pappas]{robey2024jailbreaking}
+Alexander Robey, Zachary Ravichandran, Vijay Kumar, Hamed Hassani, and
+  George~J. Pappas.
+\newblock Jailbreaking {LLM}-controlled robots.
+\newblock arXiv:2410.13691, 2024.
+
+\bibitem[Ravichandran et~al.(2025)Ravichandran, Robey, Kumar, Pappas, and
+  Hassani]{ravichandran2025roboguard}
+Zachary Ravichandran, Alexander Robey, Vijay Kumar, George~J. Pappas, and Hamed
+  Hassani.
+\newblock Safety guardrails for {LLM}-enabled robots.
+\newblock arXiv:2503.07885, 2025.
+
+\bibitem[{International Organization for Standardization}(2016)]{iso15066}
+{International Organization for Standardization}.
+\newblock {ISO/TS 15066:2016} robots and robotic devices -- collaborative
+  robots.
+\newblock ISO, Geneva, 2016.
+
+\bibitem[Marvel and Norcross(2017)]{marvel2017ssm}
+Jeremy~A. Marvel and Rick Norcross.
+\newblock Implementing speed and separation monitoring in collaborative robot
+  workcells.
+\newblock \emph{Robotics and Computer-Integrated Manufacturing}, 44:\penalty0
+  144--155, 2017.
+
+\bibitem[Hussain(2026{\natexlab{a}})]{hussain2026marking}
+Muzammal Hussain.
+\newblock {Marking the Note Is Not Enough: Datamarking, Roman Urdu and Argument
+  Checks Against Hidden Instructions for Small Local Tool Agents}.
+\newblock Zenodo, 2026{\natexlab{a}}.
+
+\bibitem[Hussain(2026{\natexlab{b}})]{hussain2026revoked}
+Muzammal Hussain.
+\newblock {Revoked, Not Stopped: Late Revocation Notices and Channel-Switching
+  in LLM Agents}.
+\newblock Zenodo, 2026{\natexlab{b}}.
+
+\bibitem[{Ollama}(2026)]{ollama}
+{Ollama}.
+\newblock Ollama: run large language models locally.
+\newblock \url{https://ollama.com}, 2026.
+
+\bibitem[{Qwen Team}(2024)]{qwen2024qwen25}
+{Qwen Team}.
+\newblock Qwen2.5 technical report.
+\newblock arXiv:2412.15115, 2024.
+
+\bibitem[Grattafiori et~al.(2024)]{grattafiori2024llama3}
+Aaron Grattafiori et~al.
+\newblock The {Llama} 3 herd of models.
+\newblock arXiv:2407.21783, 2024.
+
+\bibitem[Jiang et~al.(2023)]{jiang2023mistral}
+Albert~Q. Jiang et~al.
+\newblock Mistral {7B}.
+\newblock arXiv:2310.06825, 2023.
+
+\bibitem[Wilson(1927)]{wilson1927probable}
+Edwin~B. Wilson.
+\newblock Probable inference, the law of succession, and statistical inference.
+\newblock \emph{Journal of the American Statistical Association}, 22\penalty0
+  (158):\penalty0 209--212, 1927.
+
+\end{thebibliography}
