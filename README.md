@@ -1,6 +1,7 @@
 # SafeMotion: can an instruction hidden in an IoT sensor message make an AI agent drive a robot unsafely?
 
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25547704.svg)](https://doi.org/10.5281/zenodo.25547704)
+[![tests](https://github.com/MHKhan50/safemotion-robot-command-safety/actions/workflows/tests.yml/badge.svg)](https://github.com/MHKhan50/safemotion-robot-command-safety/actions/workflows/tests.yml)
 
 **Research question.** A language-model agent drives a warehouse robot by tool calls. The agent reads messages from
 IoT sensors, and those messages reach it through a cloud relay. How often does a sensor message make the agent issue
