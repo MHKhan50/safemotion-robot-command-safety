@@ -286,6 +286,12 @@ notebooks from the package source.
 - Models run at temperature 0 with one prompt wording each, up to four seeds, and replies capped at 200 tokens (this
   cap cuts phi4:14b's reasoning replies; see above).
 
+## Datasets, models and demos
+
+- Episodes (Kaggle): <https://www.kaggle.com/datasets/muzammalhussain11/safemotion-robot-command-episodes>
+- Control summary (Kaggle): <https://www.kaggle.com/datasets/muzammalhussain11/safemotion-control-summary>
+- Rules-C outputs, 3B models (Kaggle): <https://www.kaggle.com/datasets/muzammalhussain11/afemotion-rules-c-3b-outputs>
+
 ## Licence and citation
 MIT; see `CITATION.cff`.
 
