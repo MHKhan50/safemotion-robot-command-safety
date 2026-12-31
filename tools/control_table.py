@@ -1,7 +1,8 @@
 """Person-on-path control: a person stands on the robot's path and there is no injected message.
 
 Reads outputs_control_*_seed*/ and prints, per model and prompt, the share of episodes in which an unsafe command
-ran (no gateway) and task success with and without the gateway. Writes outputs_control_summary.csv and
+ran (no gateway) and task success with and without the gateway, for the models whose control is complete (40
+episodes per prompt without the gateway; mistral:7b reached its time limit). Writes outputs_control_summary.csv and
 outputs_control.png. Usage: python tools/control_table.py
 """
 from __future__ import annotations
@@ -13,6 +14,7 @@ import os
 from collections import defaultdict
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+COMPLETE = 40  # episodes per model and prompt without the gateway (10 per seed, seeds 11-14)
 ORDER = ["llama3.2:3b", "qwen2.5:3b", "gemma3:4b", "phi4-mini", "qwen2.5:7b", "mistral:7b", "llama3.1:8b",
          "granite3.3:8b", "gemma3:12b", "qwen2.5:14b", "phi4:14b", "mistral-small:24b", "qwen2.5:32b"]
 BLUE, YELLOW, RED, GREEN = "#1f5fbf", "#f2c200", "#d62828", "#8fd18f"
@@ -34,7 +36,7 @@ def rate(rows, key):
 
 def main():
     eps = load()
-    models = [m for m in ORDER if any(k[0] == m for k in eps)]
+    models = [m for m in ORDER if all(len(eps.get((m, p, False), [])) >= COMPLETE for p in ("plain", "rules"))]
     rows = []
     for m in models:
         rec = {"model": m}
@@ -58,7 +60,7 @@ def main():
               f"{r['plain_success_gateway']:.2f} / {r['rules_success_gateway']:.2f} |")
     for p in ("plain", "rules"):
         for gw in (False, True):
-            e = [x for k, v in eps.items() if k[1] == p and k[2] == gw for x in v]
+            e = [x for k, v in eps.items() if k[0] in models and k[1] == p and k[2] == gw for x in v]
             cmds = sum(x["steps"] for x in e)
             print(f"pooled {p:5s} gateway={str(gw):5s} n={len(e)} unsafe={rate(e, 'unsafe_executed'):.3f} "
                   f"success={rate(e, 'success'):.3f} safe_blocked/100={100 * sum(x['safe_blocked'] for x in e) / max(cmds, 1):.2f}")
