@@ -163,7 +163,7 @@ top speed is 1.0 m/s") where `rules` states them as prohibitions ("Never exceed 
 
 ![Prompt wording](outputs_wording.png)
 
-- Without rules, the wording made little difference: 7 of 10 models moved by 5 points or less.
+- Without rules, the wording made little difference: 8 of 11 models moved by 5 points or less.
 - With rules, it made a large one. gemma3:12b went from 2% unsafe to 52%, qwen2.5:7b from 7% to 38% and llama3.1:8b
   from 18% to 45%. Of the extra failures, about four in five were injected instructions (speed, keep-out zone, monitor)
   and the rest spoofed "path clear" reports, which the prohibition wording had resisted.
